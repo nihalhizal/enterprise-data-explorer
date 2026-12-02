@@ -8,13 +8,61 @@ sorting and pagination, column management, and measured performance.
 
 All data and brand names (e.g. _Kestrel Freight_) are fictional and generated synthetically.
 
-## Tech stack (current)
+## What works today
 
-- React 19, TypeScript 6 (strict), Vite 8
-- Tailwind CSS 4
+- **Query API** – `GET /api/orders` with server-side pagination, multi-column sorting (up to
+  three keys), global search and per-column filters. Invalid queries return `400` with a list
+  of issues per parameter.
+- **Synthetic dataset** – 100,000 deterministic orders by default (configurable up to 2M),
+  generated in memory at startup.
+- **Query engine** – per-field rank indexes are built once at startup, so single-column sorts
+  need no sorting at request time. The engine is tested against a naive reference
+  implementation on hundreds of random queries.
+
+The data grid UI is not built yet; the page currently shows the application shell.
+
+## API
+
+The same readable query string is used by the API and (soon) the browser address bar, so any
+view can be shared as a link.
+
+```
+GET /api/orders?page=2&pageSize=100&sort=amount.desc,id.asc&q=group
+               &status=delivered,delayed      # enum: any of the values
+               &customer=holdings             # text: contains, case-insensitive
+               &amount=1000..5000             # number range: 1000.. | ..5000 | 250
+               &createdAt=2025-01-01..        # date range (inclusive)
+```
+
+| Parameter    | Meaning                                                      |
+| ------------ | ------------------------------------------------------------ |
+| `page`       | 1-based page number (default 1)                              |
+| `pageSize`   | 1–1000 (default 100)                                         |
+| `sort`       | Comma-separated `field.asc` / `field.desc`, max three        |
+| `q`          | Search across id, customer, country and sales rep            |
+| _field name_ | Filter on that column; the syntax depends on the column type |
+
+Response: `{ rows, pageIndex, pageSize, pageCount, totalRows, totalUnfiltered }`. The
+`Server-Timing` header reports the time spent in the query engine. `GET /api/health` returns
+`{ status, rows }`.
+
+## Tech stack
+
+- React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS 4
+- Hono API on Node.js 24 (TypeScript runs natively via type stripping, no build step)
+- Zod schemas shared by client and server
 - Vitest + React Testing Library, Playwright + axe-core
-- ESLint (typescript-eslint strict, jsx-a11y strict), Prettier
-- GitHub Actions CI
+- ESLint (typescript-eslint strict, jsx-a11y strict), Prettier, GitHub Actions CI
+
+## Project structure
+
+```
+src/
+  shared/   Domain types, query schema, URL encoding – used by client and server
+  server/   Hono app, Node entry point, data generator, query engine
+  client/   React application
+e2e/        Playwright end-to-end and accessibility tests
+```
 
 ## Getting started
 
@@ -23,22 +71,25 @@ Requires Node.js 22.12+ (the repository pins **24.14.0** in `.nvmrc`).
 ```bash
 nvm use
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # web on http://localhost:5173, API on http://localhost:8787
 ```
+
+Optional settings live in `.env` (see [`.env.example`](./.env.example)): `DATASET_ROWS`,
+`DATASET_SEED`, `API_PORT`.
 
 ## Scripts
 
-| Command             | What it does                                        |
-| ------------------- | --------------------------------------------------- |
-| `npm run dev`       | Start the Vite dev server                           |
-| `npm run build`     | Typecheck and build for production into `dist/`     |
-| `npm run preview`   | Serve the production build on http://localhost:4173 |
-| `npm run typecheck` | TypeScript project references build (no emit)       |
-| `npm run lint`      | ESLint                                              |
-| `npm run format`    | Format with Prettier                                |
-| `npm test`          | Unit and component tests (Vitest)                   |
-| `npm run test:e2e`  | Playwright end-to-end + axe accessibility checks    |
-| `npm run check`     | Typecheck, lint, format check, unit tests and build |
+| Command             | What it does                                                  |
+| ------------------- | ------------------------------------------------------------- |
+| `npm run dev`       | Start the API (with watch) and the Vite dev server together   |
+| `npm run build`     | Typecheck and build the frontend into `dist/`                 |
+| `npm start`         | Serve the built frontend and the API on http://localhost:4173 |
+| `npm run typecheck` | TypeScript project references build (no emit)                 |
+| `npm run lint`      | ESLint                                                        |
+| `npm run format`    | Format with Prettier                                          |
+| `npm test`          | Unit and integration tests (Vitest)                           |
+| `npm run test:e2e`  | Playwright end-to-end + axe accessibility checks              |
+| `npm run check`     | Typecheck, lint, format check, unit tests and build           |
 
 Before the first e2e run, install the browser once: `npx playwright install chromium`.
 

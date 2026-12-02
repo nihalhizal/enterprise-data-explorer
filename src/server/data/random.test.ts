@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createRandom, randomInt, weightedPicker } from './random';
+import { createRandom, randomInt, weightedPicker } from './random.ts';
 
 describe('createRandom', () => {
   it('produces the same sequence for the same seed', () => {

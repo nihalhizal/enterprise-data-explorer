@@ -9,9 +9,11 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --env-file-if-exists=.env --watch src/server/node.ts",
+    "dev:web": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "start": "node --env-file-if-exists=.env src/server/node.ts --static dist --port 4173",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -23,6 +25,8 @@
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -40,6 +44,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
     "eslint": "^9.39.5",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",

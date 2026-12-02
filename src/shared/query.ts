@@ -7,7 +7,7 @@ import {
   ORDER_FIELDS,
   TEXT_FIELDS,
   type Order,
-} from './orders';
+} from './orders.ts';
 
 export const MAX_PAGE_SIZE = 1000;
 export const PAGE_SIZE_OPTIONS = [50, 100, 500, 1000] as const;
@@ -99,8 +99,14 @@ export const orderQuerySchema = z.object({
     .default([]),
   /** Case-insensitive substring match across all text columns. */
   search: z.string().trim().max(MAX_TEXT_LENGTH).default(''),
-  /** All filters must match (logical AND). */
-  filters: z.array(filterSchema).max(MAX_FILTERS).default([]),
+  /** All filters must match (logical AND). At most one filter per field. */
+  filters: z
+    .array(filterSchema)
+    .max(MAX_FILTERS)
+    .refine((filters) => new Set(filters.map((f) => f.field)).size === filters.length, {
+      error: 'Each field may have only one filter',
+    })
+    .default([]),
 });
 
 export type TextFilter = z.infer<typeof textFilterSchema>;

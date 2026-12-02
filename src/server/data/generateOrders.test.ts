@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { ENUM_DOMAINS, ENUM_FIELDS, type Order } from '@shared/orders';
+import { ENUM_DOMAINS, ENUM_FIELDS, type Order } from '../../shared/orders.ts';
 import { describe, expect, it } from 'vitest';
-import { DATASET_REFERENCE_DATE, generateOrders } from './generateOrders';
+import { DATASET_REFERENCE_DATE, generateOrders } from './generateOrders.ts';
 
 const DAY_MS = 86_400_000;
 const orders = generateOrders({ count: 5_000 });

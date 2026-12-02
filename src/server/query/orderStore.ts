@@ -1,5 +1,12 @@
-import { SEARCHABLE_FIELDS, type Order, type OrderField, type TextField } from '@shared/orders';
-import type { Filter, OrderPage, OrderQuery, SortKey } from '@shared/query';
+import {
+  ORDER_FIELDS,
+  SEARCHABLE_FIELDS,
+  TEXT_FIELDS,
+  type Order,
+  type OrderField,
+  type TextField,
+} from '../../shared/orders.ts';
+import type { Filter, OrderPage, OrderQuery, SortKey } from '../../shared/query.ts';
 
 /**
  * In-memory query engine over an immutable list of orders.
@@ -18,6 +25,11 @@ import type { Filter, OrderPage, OrderQuery, SortKey } from '@shared/query';
 export interface OrderStore {
   readonly size: number;
   query(query: OrderQuery): OrderPage;
+  /**
+   * Builds every lazy index up front (sort orders, lower-cased text columns,
+   * search text) so the first user request is as fast as later ones.
+   */
+  warm(): void;
 }
 
 interface SortIndex {
@@ -144,7 +156,13 @@ export function createOrderStore(rows: readonly Order[]): OrderStore {
     };
   }
 
-  return { size, query };
+  function warm(): void {
+    for (const field of ORDER_FIELDS) sortIndexFor(field);
+    for (const field of TEXT_FIELDS) lowerCaseColumn(field);
+    searchText();
+  }
+
+  return { size, query, warm };
 }
 
 function collectMatches(

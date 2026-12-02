@@ -25,3 +25,6 @@ blob-report/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# local agent tooling
+.claude/

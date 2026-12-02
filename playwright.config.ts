@@ -19,8 +19,9 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'npm run build && npm run preview',
-    port: PORT,
+    // Production build served by the real Node API server, as in deployment.
+    command: 'npm run build && npm start',
+    url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !isCI,
     timeout: 120_000,
   },

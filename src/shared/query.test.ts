@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, orderQuerySchema } from './query';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, orderQuerySchema } from './query.ts';
 
 describe('orderQuerySchema', () => {
   it('fills in defaults for an empty query', () => {
@@ -74,6 +74,15 @@ describe('orderQuerySchema', () => {
       { filters: [{ type: 'number', field: 'quantity', min: 10, max: 5 }] },
     ],
     ['invalid calendar date', { filters: [{ type: 'date', field: 'dueAt', from: '2026-02-30' }] }],
+    [
+      'two filters on the same field',
+      {
+        filters: [
+          { type: 'number', field: 'amount', min: 1 },
+          { type: 'number', field: 'amount', max: 9 },
+        ],
+      },
+    ],
     [
       'date filter with from > to',
       { filters: [{ type: 'date', field: 'dueAt', from: '2026-02-02', to: '2026-02-01' }] },

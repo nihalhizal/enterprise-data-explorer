@@ -8,17 +8,17 @@ import {
   SEARCHABLE_FIELDS,
   TEXT_FIELDS,
   type Order,
-} from '@shared/orders';
+} from '../../shared/orders.ts';
 import {
   orderQuerySchema,
   type Filter,
   type OrderQuery,
   type OrderQueryInput,
-} from '@shared/query';
+} from '../../shared/query.ts';
 import { describe, expect, it } from 'vitest';
-import { generateOrders } from '../data/generateOrders';
-import { createRandom, pick, randomInt, type Random } from '../data/random';
-import { createOrderStore } from './orderStore';
+import { generateOrders } from '../data/generateOrders.ts';
+import { createRandom, pick, randomInt, type Random } from '../data/random.ts';
+import { createOrderStore } from './orderStore.ts';
 
 const q = (input: OrderQueryInput = {}): OrderQuery => orderQuerySchema.parse(input);
 const ids = (rows: readonly Order[]) => rows.map((row) => row.id);
@@ -321,6 +321,11 @@ function randomQuery(random: Random, rows: readonly Order[]): OrderQuery {
   const sortFields = [...ORDER_FIELDS].sort(() => random() - 0.5).slice(0, randomInt(random, 0, 3));
   const searchSource = sample().customer;
 
+  // The schema allows one filter per field; keep the first one for each field.
+  const uniqueFilters = filters.filter(
+    (filter, index) => filters.findIndex((other) => other.field === filter.field) === index,
+  );
+
   return q({
     pageSize: pick(random, [1, 7, 50, 100, 1000]),
     pageIndex: randomInt(random, 0, 12),
@@ -329,6 +334,6 @@ function randomQuery(random: Random, rows: readonly Order[]): OrderQuery {
       direction: random() < 0.5 ? 'asc' : 'desc',
     })),
     search: random() < 0.3 ? searchSource.slice(0, 4) : '',
-    filters,
+    filters: uniqueFilters,
   });
 }

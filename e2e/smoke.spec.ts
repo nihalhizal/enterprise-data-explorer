@@ -12,3 +12,15 @@ test('home page loads and has no detectable accessibility violations', async ({ 
     .analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('the API is served from the same origin as the app', async ({ request }) => {
+  const health = await request.get('/api/health');
+  expect(health.ok()).toBe(true);
+  expect(await health.json()).toEqual({ status: 'ok', rows: 100_000 });
+
+  const orders = await request.get('/api/orders?pageSize=3&sort=amount.desc');
+  expect(orders.ok()).toBe(true);
+  const body = (await orders.json()) as { rows: { amount: number }[]; totalRows: number };
+  expect(body.rows).toHaveLength(3);
+  expect(body.totalRows).toBe(100_000);
+});

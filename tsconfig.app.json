@@ -23,9 +23,8 @@
     "noEmit": true,
     "paths": {
       "@client/*": ["./src/client/*"],
-      "@shared/*": ["./src/shared/*"],
-      "@server/*": ["./src/server/*"]
+      "@shared/*": ["./src/shared/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src/client", "src/shared", "src/test"]
 }

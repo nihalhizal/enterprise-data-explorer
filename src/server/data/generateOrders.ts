@@ -1,6 +1,19 @@
 import { base, en, Faker } from '@faker-js/faker';
-import type { Order, OrderPriority, OrderStatus, ProductCategory, Region } from '@shared/orders';
-import { createRandom, pick, randomInt, randomNormal, weightedPicker, type Random } from './random';
+import type {
+  Order,
+  OrderPriority,
+  OrderStatus,
+  ProductCategory,
+  Region,
+} from '../../shared/orders.ts';
+import {
+  createRandom,
+  pick,
+  randomInt,
+  randomNormal,
+  weightedPicker,
+  type Random,
+} from './random.ts';
 
 export const DEFAULT_SEED = 20_261_201;
 
