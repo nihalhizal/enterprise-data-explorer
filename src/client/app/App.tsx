@@ -1,12 +1,21 @@
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { OrdersPage } from '@client/features/orders/OrdersPage';
 import { AppShell } from './AppShell';
+import { createQueryClient } from './queryClient';
 
-export function App() {
+export interface AppProps {
+  /** Injected in tests; the app creates its own otherwise. */
+  queryClient?: QueryClient;
+}
+
+export function App({ queryClient }: AppProps) {
+  const [client] = useState(() => queryClient ?? createQueryClient());
   return (
-    <AppShell>
-      <h1 className="text-ink text-xl font-semibold">Orders</h1>
-      <p className="text-ink-muted mt-1 text-sm">
-        Search, filter and sort fictional shipment orders. All data is synthetic.
-      </p>
-    </AppShell>
+    <QueryClientProvider client={client}>
+      <AppShell>
+        <OrdersPage />
+      </AppShell>
+    </QueryClientProvider>
   );
 }

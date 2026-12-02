@@ -10,21 +10,29 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
 
 ## What works today
 
-- **Query API** – `GET /api/orders` with server-side pagination, multi-column sorting (up to
-  three keys), global search and per-column filters. Invalid queries return `400` with a list
-  of issues per parameter.
+- **Orders table** – server-driven pagination (50–1,000 rows per page, jump to page),
+  click-to-sort column headers with Shift + click for up to three sort keys, loading
+  skeletons, a progress bar while the next page loads (the previous page stays visible),
+  empty and error states with retry.
+- **Shareable URLs** – sort, page, page size, search and filters live in the address bar.
+  Links reopen the same view, the back/forward buttons work, and a link with an invalid
+  parameter still opens (the bad part is ignored and reported).
+- **Query API** – `GET /api/orders` with server-side pagination, multi-column sorting,
+  global search and per-column filters. Invalid queries return `400` with issues per
+  parameter.
 - **Synthetic dataset** – 100,000 deterministic orders by default (configurable up to 2M),
   generated in memory at startup.
 - **Query engine** – per-field rank indexes are built once at startup, so single-column sorts
   need no sorting at request time. The engine is tested against a naive reference
   implementation on hundreds of random queries.
 
-The data grid UI is not built yet; the page currently shows the application shell.
+Not built yet: row virtualization, keyboard grid navigation, the search box and filter UI,
+and column management. Filters already work through the URL.
 
 ## API
 
-The same readable query string is used by the API and (soon) the browser address bar, so any
-view can be shared as a link.
+The same readable query string is used by the API and the browser address bar, so any view
+can be shared as a link.
 
 ```
 GET /api/orders?page=2&pageSize=100&sort=amount.desc,id.asc&q=group
@@ -49,6 +57,7 @@ Response: `{ rows, pageIndex, pageSize, pageCount, totalRows, totalUnfiltered }`
 ## Tech stack
 
 - React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS 4
+- TanStack Query 5 (server state) and TanStack Table 9 (headless table model)
 - Hono API on Node.js 24 (TypeScript runs natively via type stripping, no build step)
 - Zod schemas shared by client and server
 - Vitest + React Testing Library, Playwright + axe-core
