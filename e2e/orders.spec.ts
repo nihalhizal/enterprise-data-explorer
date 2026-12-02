@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const table = (page: Page) => page.getByRole('table', { name: 'Orders' });
+const table = (page: Page) => page.getByRole('grid', { name: 'Orders' });
 const firstOrderId = (page: Page) =>
-  table(page).getByRole('row').nth(1).getByRole('cell').first().textContent();
+  table(page).getByRole('row').nth(1).getByRole('gridcell').first().textContent();
 const sortButton = (page: Page, label: string) =>
   table(page)
     .getByRole('columnheader')
@@ -54,9 +54,10 @@ test('a filtered link opens the same view', async ({ page }) => {
   await expect(page.getByText(/^[\d,]+ of 100,000 orders$/)).toBeVisible();
   const statuses = await table(page)
     .getByRole('row')
-    .locator('[role=cell]:nth-child(3)')
+    .locator('[role=gridcell]:nth-child(3)')
     .allTextContents();
-  expect(statuses.length).toBe(50);
+  // Rows are virtualized: check every rendered row rather than a fixed count.
+  expect(statuses.length).toBeGreaterThan(5);
   expect(new Set(statuses)).toEqual(new Set(['Delayed']));
 });
 
@@ -69,4 +70,57 @@ test('the table scrolls horizontally on small screens', async ({ page, isMobile 
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeVisible();
   const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(pageWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+});
+
+test('a 1,000-row page keeps the DOM small and renders rows while scrolling', async ({ page }) => {
+  await page.goto('/?pageSize=1000&sort=id.asc');
+  await waitForData(page);
+  const renderedRows = () =>
+    table(page).locator('[role=rowgroup] + [role=rowgroup] [role=row]').count();
+
+  const initial = await renderedRows();
+  expect(initial).toBeGreaterThan(5);
+  expect(initial).toBeLessThan(60);
+
+  await table(page).evaluate((el) => {
+    el.scrollTop = 40 * 600;
+  });
+  await expect(
+    table(page).getByRole('gridcell', { name: 'KF-0000601', exact: true }),
+  ).toBeVisible();
+  expect(await renderedRows()).toBeLessThan(60);
+});
+
+test('the grid is fully keyboard operable', async ({ page }) => {
+  await page.goto('/?sort=id.asc&pageSize=1000');
+  await waitForData(page);
+
+  const orderIdHeader = sortButton(page, 'Order ID');
+  await orderIdHeader.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator(':focus')).toHaveText('KF-0000001');
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('End');
+  await expect(page.locator(':focus')).toHaveAttribute('aria-colindex', '13');
+
+  await page.keyboard.press('ControlOrMeta+End');
+  const focusedRow = page.locator(':focus').locator('xpath=ancestor::*[@role="row"]');
+  await expect(focusedRow).toHaveAttribute('aria-rowindex', '1001');
+  await expect(page.locator(':focus')).toBeInViewport();
+
+  await page.keyboard.press('ControlOrMeta+Home');
+  await expect(orderIdHeader).toBeFocused();
+
+  // Tab leaves the grid in one step.
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Rows per page')).toBeFocused();
+});
+
+test('Shift + Enter on a header adds a secondary sort', async ({ page }) => {
+  await page.goto('/?sort=status.asc');
+  await waitForData(page);
+  await sortButton(page, 'Amount').focus();
+  await page.keyboard.press('Shift+Enter');
+  await expect(page).toHaveURL(/\?sort=status\.asc,amount\.asc$/);
 });

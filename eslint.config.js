@@ -25,14 +25,16 @@ export default tseslint.config(
     },
   },
   {
+    // Hooks live in .ts files too, so the hooks rules must cover both extensions.
+    files: ['src/client/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules,
+  },
+  {
     files: ['src/client/**/*.tsx'],
     extends: [jsxA11y.flatConfigs.strict],
-    plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-    },
+    plugins: { 'react-refresh': reactRefresh },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },

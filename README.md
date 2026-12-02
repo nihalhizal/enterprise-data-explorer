@@ -14,6 +14,12 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   click-to-sort column headers with Shift + click for up to three sort keys, loading
   skeletons, a progress bar while the next page loads (the previous page stays visible),
   empty and error states with retry.
+- **Row virtualization** – only the rows in view (plus a small overscan) are in the DOM, so a
+  1,000-row page renders a few dozen rows. Built with TanStack Virtual.
+- **Accessible data grid** – ARIA grid pattern with a single tab stop (roving tabindex),
+  arrow-key navigation, `aria-rowcount`/`aria-rowindex` for virtualized and paged rows, and
+  `aria-sort` on the primary sort column. The focused row stays mounted while scrolled away,
+  so keyboard focus is never lost.
 - **Shareable URLs** – sort, page, page size, search and filters live in the address bar.
   Links reopen the same view, the back/forward buttons work, and a link with an invalid
   parameter still opens (the bad part is ignored and reported).
@@ -26,8 +32,19 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   need no sorting at request time. The engine is tested against a naive reference
   implementation on hundreds of random queries.
 
-Not built yet: row virtualization, keyboard grid navigation, the search box and filter UI,
-and column management. Filters already work through the URL.
+Not built yet: the search box and filter UI, and column management. Filters already work
+through the URL.
+
+### Keyboard shortcuts in the grid
+
+| Keys                          | Action                                       |
+| ----------------------------- | -------------------------------------------- |
+| `Tab`                         | Enter or leave the grid (one tab stop)       |
+| Arrow keys                    | Move one cell                                |
+| `Home` / `End`                | First / last cell in the row                 |
+| `Ctrl`/`Cmd` + `Home` / `End` | First / last cell in the grid                |
+| `Page Up` / `Page Down`       | Move about one screen of rows                |
+| `Enter` / `Space` on a header | Sort; with `Shift`, add a secondary sort key |
 
 ## API
 
@@ -57,7 +74,8 @@ Response: `{ rows, pageIndex, pageSize, pageCount, totalRows, totalUnfiltered }`
 ## Tech stack
 
 - React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS 4
-- TanStack Query 5 (server state) and TanStack Table 9 (headless table model)
+- TanStack Query 5 (server state), TanStack Table 9 (headless table model), TanStack
+  Virtual 3 (row virtualization)
 - Hono API on Node.js 24 (TypeScript runs natively via type stripping, no build step)
 - Zod schemas shared by client and server
 - Vitest + React Testing Library, Playwright + axe-core

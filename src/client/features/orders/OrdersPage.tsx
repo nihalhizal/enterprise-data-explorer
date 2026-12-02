@@ -1,6 +1,6 @@
 import type { Order } from '@shared/orders';
 import type { SortingState, Updater } from '@tanstack/react-table';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@client/components/ui/Button';
 import { formatInteger } from '@client/lib/format';
 import { OrdersTable } from './OrdersTable';
@@ -17,6 +17,7 @@ const NO_ROWS: Order[] = [];
 
 export function OrdersPage() {
   const { query, ignored, setQuery } = useUrlOrderQuery();
+  const gridHintId = useId();
   const result = useOrders(query);
   const { data, error, isPending, isFetching, isPlaceholderData, refetch } = result;
 
@@ -125,8 +126,9 @@ export function OrdersPage() {
               </Button>
             </div>
           )}
-          <p className="text-ink-subtle hidden text-xs sm:block">
-            Click a column header to sort. Shift + click to sort by up to three columns.
+          <p id={gridHintId} className="text-ink-subtle hidden text-xs sm:block">
+            Click a column header to sort; Shift + click sorts by up to three columns. Use the arrow
+            keys to move between cells.
           </p>
           <OrdersTable
             rows={data?.rows ?? NO_ROWS}
@@ -137,6 +139,7 @@ export function OrdersPage() {
             isLoading={isPending}
             isRefreshing={isPlaceholderData && isFetching}
             scrollResetKey={JSON.stringify(query)}
+            describedBy={gridHintId}
           />
           {data && (
             <Pagination

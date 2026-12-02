@@ -15,12 +15,12 @@ function renderApp(url = '/') {
   return { user };
 }
 
-const table = () => screen.getByRole('table', { name: 'Orders' });
+const table = () => screen.getByRole('grid', { name: 'Orders' });
 const bodyRows = () => within(table()).getAllByRole('row').slice(1);
 const firstIds = (count = 3) =>
   bodyRows()
     .slice(0, count)
-    .map((row) => within(row).getAllByRole('cell')[0]?.textContent);
+    .map((row) => within(row).getAllByRole('gridcell')[0]?.textContent);
 const header = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 async function waitForRows() {
@@ -47,7 +47,6 @@ describe('OrdersPage', () => {
     expect(table()).toHaveAttribute('aria-busy', 'true');
 
     await waitForRows();
-    expect(bodyRows()).toHaveLength(100);
     expect(firstIds()).toEqual(api.orders.slice(0, 3).map((o) => o.id));
     expect(screen.getByText('1,500 orders')).toBeInTheDocument();
     expect(screen.getByText('1–100 of 1,500')).toBeInTheDocument();
@@ -195,5 +194,83 @@ describe('OrdersPage', () => {
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitForRows();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('OrdersPage – virtualization and keyboard', () => {
+  const tabStops = () =>
+    [...table().querySelectorAll<HTMLElement>('[tabindex]')].filter((el) => el.tabIndex === 0);
+
+  it('renders only the rows in view for a 1,000-row page', async () => {
+    renderApp('/?pageSize=1000');
+    await waitForRows();
+    const rendered = bodyRows();
+    // 800px viewport / 40px rows ≈ 19 rows, plus overscan.
+    expect(rendered.length).toBeGreaterThan(10);
+    expect(rendered.length).toBeLessThan(50);
+    expect(rendered[0]).toHaveAttribute('aria-rowindex', '2');
+    expect(table()).toHaveAttribute('aria-rowcount', '1501');
+    expect(table()).toHaveAttribute('aria-colcount', '13');
+  });
+
+  it('has exactly one tab stop and moves focus with the arrow keys', async () => {
+    const { user } = renderApp();
+    await waitForRows();
+    expect(tabStops()).toHaveLength(1);
+
+    await user.tab(); // skip link
+    await user.tab();
+    expect(document.activeElement).toBe(header('Order ID'));
+
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toHaveAttribute('role', 'gridcell');
+    expect(document.activeElement).toHaveTextContent(api.orders[0]?.id ?? '');
+
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toHaveTextContent(api.orders[0]?.customer ?? '');
+
+    await user.keyboard('{End}');
+    expect(document.activeElement).toHaveTextContent(api.orders[0]?.salesRep ?? '');
+    expect(tabStops()).toEqual([document.activeElement]);
+
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(header('Sales rep'));
+  });
+
+  it('keeps focus on a row far outside the rendered window', async () => {
+    const { user } = renderApp('/?pageSize=1000');
+    await waitForRows();
+    header('Order ID').focus();
+
+    await user.keyboard('{Control>}{End}{/Control}');
+    const focused = document.activeElement;
+    expect(focused).toHaveAttribute('role', 'gridcell');
+    expect(focused?.closest('[role=row]')).toHaveAttribute('aria-rowindex', '1001');
+    expect(focused).toHaveTextContent(api.orders[999]?.salesRep ?? '');
+
+    await user.keyboard('{Control>}{Home}{/Control}');
+    expect(document.activeElement).toBe(header('Order ID'));
+  });
+
+  it('makes a clicked cell the active cell', async () => {
+    const { user } = renderApp();
+    await waitForRows();
+    const cell = within(bodyRows()[2] as HTMLElement).getAllByRole('gridcell')[1] as HTMLElement;
+
+    await user.click(cell);
+    expect(cell).toHaveAttribute('tabindex', '0');
+    expect(tabStops()).toEqual([cell]);
+  });
+
+  it('sorts from the keyboard with Enter on a header', async () => {
+    const { user } = renderApp();
+    await waitForRows();
+    header('Amount').focus();
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(window.location.search).toBe('?sort=amount.asc');
+    });
+    expect(document.activeElement).toBe(header('Amount'));
   });
 });
