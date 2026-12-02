@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-02T21:42:01.803Z",
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 25.6.0 (arm64)",
+    "node": "v24.14.0",
+    "browser": "Chromium 159.0.8154.6 (headless)"
+  },
+  "scenarios": [
+    {
+      "name": "Desktop, no throttling",
+      "cpuThrottle": 1,
+      "runs": 5,
+      "result": {
+        "timeToData": 83,
+        "fcp": 84,
+        "sort": 46.5,
+        "nextPage": 31.399999976158142,
+        "domNodes": 816,
+        "gridNodes": 738,
+        "renderedRows": 21,
+        "frameP95": 17.399999976158142,
+        "frameMax": 18,
+        "longTasks": 0,
+        "longTaskMs": 0
+      }
+    },
+    {
+      "name": "4× CPU throttling",
+      "cpuThrottle": 4,
+      "runs": 5,
+      "result": {
+        "timeToData": 295.89999997615814,
+        "fcp": 248,
+        "sort": 68.70000004768372,
+        "nextPage": 28.800000071525574,
+        "domNodes": 786,
+        "gridNodes": 708,
+        "renderedRows": 20,
+        "frameP95": 18.200000047683716,
+        "frameMax": 26.199999928474426,
+        "longTasks": 0,
+        "longTaskMs": 0
+      }
+    }
+  ]
+}

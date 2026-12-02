@@ -22,5 +22,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/server", "src/shared"]
+  "include": ["src/server", "src/shared", "bench/server.ts"]
 }

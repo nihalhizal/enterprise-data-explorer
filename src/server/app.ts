@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import * as z from 'zod/mini';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import {
   API_ROUTES,
@@ -15,6 +16,10 @@ export interface AppOptions {
   /** Called for unexpected errors; defaults to `console.error`. */
   onUnexpectedError?: (error: unknown) => void;
 }
+
+// The shared schemas use Zod's mini build, which has no messages built in. API
+// clients get English validation messages; the browser bundle stays without them.
+z.config(z.locales.en());
 
 /**
  * The dataset is immutable for the lifetime of a deployment, so a shared

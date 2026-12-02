@@ -1,5 +1,5 @@
 import { ORDER_FIELDS, type OrderField } from '@shared/orders';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { DEFAULT_COLUMN_ORDER, ORDER_COLUMNS } from '../columns';
 
 export const MIN_COLUMN_WIDTH = 72;

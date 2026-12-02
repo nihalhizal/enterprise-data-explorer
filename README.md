@@ -67,6 +67,19 @@ density are personal preferences.
 | `Enter` / `Space` on a header | Sort; with `Shift`, add a secondary sort key |
 | `Alt` + `←` / `→` on a header | Make the column narrower / wider             |
 
+## Performance
+
+Measured on an Apple M2 with the scripts in [`bench/`](./bench); method, full tables and
+limitations are in [docs/benchmarks.md](./docs/benchmarks.md).
+
+- **Server, 1M rows:** single-column sorts come from a precomputed index (about 0.01 ms in the
+  engine); a two-key sort over all rows takes 15 ms and search plus two filters plus a two-key
+  sort 30 ms (median).
+- **Browser, 100k rows, production build:** first page of data rendered 83 ms after navigation
+  (296 ms with 4× CPU throttling); a 1,000-row page keeps about 20 rows in the DOM and scrolls
+  with no long tasks.
+- **Bundle:** 142.7 KB of JavaScript and 6.0 KB of CSS, gzipped.
+
 ## API
 
 The same readable query string is used by the API and the browser address bar, so any view
@@ -111,6 +124,8 @@ src/
   server/   Hono app, Node entry point, data generator, query engine
   client/   React application
 e2e/        Playwright end-to-end and accessibility tests
+bench/      Server, browser and bundle benchmarks
+docs/       Benchmark results
 ```
 
 ## Getting started
@@ -128,17 +143,20 @@ Optional settings live in `.env` (see [`.env.example`](./.env.example)): `DATASE
 
 ## Scripts
 
-| Command             | What it does                                                  |
-| ------------------- | ------------------------------------------------------------- |
-| `npm run dev`       | Start the API (with watch) and the Vite dev server together   |
-| `npm run build`     | Typecheck and build the frontend into `dist/`                 |
-| `npm start`         | Serve the built frontend and the API on http://localhost:4173 |
-| `npm run typecheck` | TypeScript project references build (no emit)                 |
-| `npm run lint`      | ESLint                                                        |
-| `npm run format`    | Format with Prettier                                          |
-| `npm test`          | Unit and integration tests (Vitest)                           |
-| `npm run test:e2e`  | Playwright end-to-end + axe accessibility checks              |
-| `npm run check`     | Typecheck, lint, format check, unit tests and build           |
+| Command                | What it does                                                  |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run dev`          | Start the API (with watch) and the Vite dev server together   |
+| `npm run build`        | Typecheck and build the frontend into `dist/`                 |
+| `npm start`            | Serve the built frontend and the API on http://localhost:4173 |
+| `npm run typecheck`    | TypeScript project references build (no emit)                 |
+| `npm run lint`         | ESLint                                                        |
+| `npm run format`       | Format with Prettier                                          |
+| `npm test`             | Unit and integration tests (Vitest)                           |
+| `npm run test:e2e`     | Playwright end-to-end + axe accessibility checks              |
+| `npm run check`        | Typecheck, lint, format check, unit tests and build           |
+| `npm run bench:server` | Query engine and API benchmark at 100k and 1M rows            |
+| `npm run bench:client` | Browser benchmark of the production build (run `build` first) |
+| `npm run bench:bundle` | Bundle size, total and per package                            |
 
 Before the first e2e run, install the browser once: `npx playwright install chromium`.
 

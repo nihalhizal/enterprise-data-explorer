@@ -1,0 +1,270 @@
+{
+  "date": "2026-12-02T21:33:49.468Z",
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 25.6.0 (arm64)",
+    "node": "v24.14.0"
+  },
+  "iterations": 40,
+  "warmup": 5,
+  "results": [
+    {
+      "rows": 100000,
+      "generateMs": 60.160083000000014,
+      "indexMs": 288.16141700000003,
+      "heapMb": {
+        "rows": 17.98553466796875,
+        "indexes": 23.778709411621094
+      },
+      "queries": [
+        {
+          "name": "First page, default order",
+          "search": "",
+          "matches": 100000,
+          "engine": {
+            "median": 0.00437499999998181,
+            "p95": 0.01808399999993071
+          },
+          "http": {
+            "median": 0.11200000000008004,
+            "p95": 0.1927499999999327
+          }
+        },
+        {
+          "name": "Sort by amount (desc)",
+          "search": "sort=amount.desc",
+          "matches": 100000,
+          "engine": {
+            "median": 0.004332999999974163,
+            "p95": 0.004500000000007276
+          },
+          "http": {
+            "median": 0.11425000000008367,
+            "p95": 0.13145800000006602
+          }
+        },
+        {
+          "name": "Sort by customer (text)",
+          "search": "sort=customer.asc",
+          "matches": 100000,
+          "engine": {
+            "median": 0.004250000000070031,
+            "p95": 0.004500000000007276
+          },
+          "http": {
+            "median": 0.10379199999999855,
+            "p95": 0.11654199999998127
+          }
+        },
+        {
+          "name": "Two-key sort",
+          "search": "sort=status.asc,amount.desc",
+          "matches": 100000,
+          "engine": {
+            "median": 1.2399580000000014,
+            "p95": 1.6192500000000791
+          },
+          "http": {
+            "median": 1.3348340000000007,
+            "p95": 1.9972500000000082
+          }
+        },
+        {
+          "name": "Global search \"berg\"",
+          "search": "q=berg",
+          "matches": 3897,
+          "engine": {
+            "median": 2.825166999999965,
+            "p95": 2.961040999999909
+          },
+          "http": {
+            "median": 2.8851250000000164,
+            "p95": 3.0397499999999127
+          }
+        },
+        {
+          "name": "Status filter + sort by due date",
+          "search": "status=delayed&sort=dueAt.asc",
+          "matches": 5983,
+          "engine": {
+            "median": 0.7573340000000144,
+            "p95": 0.803707999999915
+          },
+          "http": {
+            "median": 0.8913339999999152,
+            "p95": 1.8184999999999718
+          }
+        },
+        {
+          "name": "Amount and date ranges",
+          "search": "amount=1000..5000&createdAt=2026-01-01..2026-06-30",
+          "matches": 2348,
+          "engine": {
+            "median": 0.9460000000001401,
+            "p95": 0.9958329999999478
+          },
+          "http": {
+            "median": 1.0641659999998865,
+            "p95": 1.1243749999998727
+          }
+        },
+        {
+          "name": "Search + 2 filters + 2-key sort",
+          "search": "q=an&region=Europe,Asia%20Pacific&priority=high,critical&sort=amount.desc,id.asc",
+          "matches": 9485,
+          "engine": {
+            "median": 2.7035829999999805,
+            "p95": 3.293792000000167
+          },
+          "http": {
+            "median": 2.8356249999999363,
+            "p95": 3.179332999999815
+          }
+        },
+        {
+          "name": "Last page, 1,000 rows, sorted",
+          "search": "sort=amount.asc&pageSize=1000&page=999999",
+          "matches": 100000,
+          "engine": {
+            "median": 0.006541000000197528,
+            "p95": 0.051584000000048036
+          },
+          "http": {
+            "median": 0.8127079999999296,
+            "p95": 1.0914589999999862
+          }
+        }
+      ]
+    },
+    {
+      "rows": 1000000,
+      "generateMs": 387.2055419999999,
+      "indexMs": 3350.93775,
+      "heapMb": {
+        "rows": 171.04000091552734,
+        "indexes": 237.66845703125
+      },
+      "queries": [
+        {
+          "name": "First page, default order",
+          "search": "",
+          "matches": 1000000,
+          "engine": {
+            "median": 0.005041000000346685,
+            "p95": 0.005250000000160071
+          },
+          "http": {
+            "median": 0.10733299999992596,
+            "p95": 0.11058400000001711
+          }
+        },
+        {
+          "name": "Sort by amount (desc)",
+          "search": "sort=amount.desc",
+          "matches": 1000000,
+          "engine": {
+            "median": 0.005541999999877589,
+            "p95": 0.005709000000024389
+          },
+          "http": {
+            "median": 0.11312500000076398,
+            "p95": 0.18325000000004366
+          }
+        },
+        {
+          "name": "Sort by customer (text)",
+          "search": "sort=customer.asc",
+          "matches": 1000000,
+          "engine": {
+            "median": 0.004334000000199012,
+            "p95": 0.004500000000007276
+          },
+          "http": {
+            "median": 0.10291700000016135,
+            "p95": 0.12179199999991397
+          }
+        },
+        {
+          "name": "Two-key sort",
+          "search": "sort=status.asc,amount.desc",
+          "matches": 1000000,
+          "engine": {
+            "median": 15.007708000000093,
+            "p95": 23.051541000000725
+          },
+          "http": {
+            "median": 15.017375000000357,
+            "p95": 22.869457999999213
+          }
+        },
+        {
+          "name": "Global search \"berg\"",
+          "search": "q=berg",
+          "matches": 39709,
+          "engine": {
+            "median": 31.148666999999477,
+            "p95": 35.987583999999515
+          },
+          "http": {
+            "median": 31.579500000001644,
+            "p95": 35.28212499999972
+          }
+        },
+        {
+          "name": "Status filter + sort by due date",
+          "search": "status=delayed&sort=dueAt.asc",
+          "matches": 59979,
+          "engine": {
+            "median": 7.8929580000003625,
+            "p95": 11.048082999999679
+          },
+          "http": {
+            "median": 7.966667000000598,
+            "p95": 10.984082999999373
+          }
+        },
+        {
+          "name": "Amount and date ranges",
+          "search": "amount=1000..5000&createdAt=2026-01-01..2026-06-30",
+          "matches": 23435,
+          "engine": {
+            "median": 9.62237499999901,
+            "p95": 12.342291000000841
+          },
+          "http": {
+            "median": 9.717749999999796,
+            "p95": 13.237916000000041
+          }
+        },
+        {
+          "name": "Search + 2 filters + 2-key sort",
+          "search": "q=an&region=Europe,Asia%20Pacific&priority=high,critical&sort=amount.desc,id.asc",
+          "matches": 94796,
+          "engine": {
+            "median": 30.158500000001368,
+            "p95": 34.514124999999694
+          },
+          "http": {
+            "median": 29.891791000000012,
+            "p95": 35.81075000000055
+          }
+        },
+        {
+          "name": "Last page, 1,000 rows, sorted",
+          "search": "sort=amount.asc&pageSize=1000&page=999999",
+          "matches": 1000000,
+          "engine": {
+            "median": 0.05516699999861885,
+            "p95": 0.1957089999996242
+          },
+          "http": {
+            "median": 1.0618340000000899,
+            "p95": 1.1917079999984708
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,7 @@
-import { z } from 'zod';
+// The "mini" build of Zod is tree-shakable and keeps this shared code small in
+// the browser bundle. It ships without error-message locales; the server loads
+// English messages for its API responses (see src/server/app.ts).
+import * as z from 'zod/mini';
 import {
   DATE_FIELDS,
   ENUM_DOMAINS,
@@ -16,7 +19,7 @@ export const MAX_SORT_KEYS = 3;
 export const MAX_FILTERS = 20;
 export const MAX_TEXT_LENGTH = 100;
 
-const textValue = z.string().trim().min(1).max(MAX_TEXT_LENGTH);
+const textValue = z.string().check(z.trim(), z.minLength(1), z.maxLength(MAX_TEXT_LENGTH));
 
 export const textFilterSchema = z.object({
   type: z.literal('text'),
@@ -30,16 +33,17 @@ export const enumFilterSchema = z
     type: z.literal('enum'),
     field: z.enum(ENUM_FIELDS),
     /** Row matches when its value is one of these. */
-    values: z.array(z.string()).min(1),
+    values: z.array(z.string()).check(z.minLength(1)),
   })
-  .superRefine((filter, ctx) => {
-    const domain: readonly string[] = ENUM_DOMAINS[filter.field];
-    for (const value of filter.values) {
+  .check((ctx) => {
+    const domain: readonly string[] = ENUM_DOMAINS[ctx.value.field];
+    for (const value of ctx.value.values) {
       if (!domain.includes(value)) {
-        ctx.addIssue({
+        ctx.issues.push({
           code: 'custom',
+          input: ctx.value,
           path: ['values'],
-          message: `"${value}" is not a valid ${filter.field}`,
+          message: `"${value}" is not a valid ${ctx.value.field}`,
         });
       }
     }
@@ -50,28 +54,32 @@ export const numberFilterSchema = z
     type: z.literal('number'),
     field: z.enum(NUMBER_FIELDS),
     /** Inclusive bounds; at least one is required. */
-    min: z.number().optional(),
-    max: z.number().optional(),
+    min: z.optional(z.number()),
+    max: z.optional(z.number()),
   })
-  .refine((f) => f.min !== undefined || f.max !== undefined, 'Provide min, max or both')
-  .refine((f) => f.min === undefined || f.max === undefined || f.min <= f.max, {
-    error: 'min must not be greater than max',
-    path: ['min'],
-  });
+  .check(
+    z.refine((f) => f.min !== undefined || f.max !== undefined, 'Provide min, max or both'),
+    z.refine((f) => f.min === undefined || f.max === undefined || f.min <= f.max, {
+      error: 'min must not be greater than max',
+      path: ['min'],
+    }),
+  );
 
 export const dateFilterSchema = z
   .object({
     type: z.literal('date'),
     field: z.enum(DATE_FIELDS),
     /** Inclusive `YYYY-MM-DD` bounds; at least one is required. */
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
+    from: z.optional(z.iso.date()),
+    to: z.optional(z.iso.date()),
   })
-  .refine((f) => f.from !== undefined || f.to !== undefined, 'Provide from, to or both')
-  .refine((f) => f.from === undefined || f.to === undefined || f.from <= f.to, {
-    error: 'from must not be after to',
-    path: ['from'],
-  });
+  .check(
+    z.refine((f) => f.from !== undefined || f.to !== undefined, 'Provide from, to or both'),
+    z.refine((f) => f.from === undefined || f.to === undefined || f.from <= f.to, {
+      error: 'from must not be after to',
+      path: ['from'],
+    }),
+  );
 
 export const filterSchema = z.discriminatedUnion('type', [
   textFilterSchema,
@@ -87,26 +95,30 @@ export const sortKeySchema = z.object({
 
 export const orderQuerySchema = z.object({
   /** Zero-based page index. */
-  pageIndex: z.int().min(0).default(0),
-  pageSize: z.int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+  pageIndex: z._default(z.int().check(z.minimum(0)), 0),
+  pageSize: z._default(z.int().check(z.minimum(1), z.maximum(MAX_PAGE_SIZE)), DEFAULT_PAGE_SIZE),
   /** Applied in order; later keys break ties of earlier ones. */
-  sort: z
-    .array(sortKeySchema)
-    .max(MAX_SORT_KEYS)
-    .refine((keys) => new Set(keys.map((k) => k.field)).size === keys.length, {
-      error: 'Each field may appear only once in sort',
-    })
-    .default([]),
+  sort: z._default(
+    z.array(sortKeySchema).check(
+      z.maxLength(MAX_SORT_KEYS),
+      z.refine((keys) => new Set(keys.map((k) => k.field)).size === keys.length, {
+        error: 'Each field may appear only once in sort',
+      }),
+    ),
+    [],
+  ),
   /** Case-insensitive substring match across all text columns. */
-  search: z.string().trim().max(MAX_TEXT_LENGTH).default(''),
+  search: z._default(z.string().check(z.trim(), z.maxLength(MAX_TEXT_LENGTH)), ''),
   /** All filters must match (logical AND). At most one filter per field. */
-  filters: z
-    .array(filterSchema)
-    .max(MAX_FILTERS)
-    .refine((filters) => new Set(filters.map((f) => f.field)).size === filters.length, {
-      error: 'Each field may have only one filter',
-    })
-    .default([]),
+  filters: z._default(
+    z.array(filterSchema).check(
+      z.maxLength(MAX_FILTERS),
+      z.refine((filters) => new Set(filters.map((f) => f.field)).size === filters.length, {
+        error: 'Each field may have only one filter',
+      }),
+    ),
+    [],
+  ),
 });
 
 export type TextFilter = z.infer<typeof textFilterSchema>;

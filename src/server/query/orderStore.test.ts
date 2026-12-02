@@ -18,7 +18,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { generateOrders } from '../data/generateOrders.ts';
 import { createRandom, pick, randomInt, type Random } from '../data/random.ts';
-import { createOrderStore } from './orderStore.ts';
+import { buildSortIndex, createOrderStore, sortMatches } from './orderStore.ts';
 
 const q = (input: OrderQueryInput = {}): OrderQuery => orderQuerySchema.parse(input);
 const ids = (rows: readonly Order[]) => rows.map((row) => row.id);
@@ -337,3 +337,31 @@ function randomQuery(random: Random, rows: readonly Order[]): OrderQuery {
     filters: uniqueFilters,
   });
 }
+
+describe('sortMatches', () => {
+  const rows = generateOrders({ count: 3_000, seed: 99 });
+  const keys = [
+    { index: buildSortIndex(rows, 'status'), descending: false },
+    { index: buildSortIndex(rows, 'amount'), descending: true },
+  ];
+  const reference = (matches: Uint32Array) =>
+    [...matches].sort((a, b) => {
+      for (const { index, descending } of keys) {
+        const diff = (index.rank[a] as number) - (index.rank[b] as number);
+        if (diff !== 0) return descending ? -diff : diff;
+      }
+      return a - b;
+    });
+
+  // Many matches use the counting (radix) sort, a few use a comparison sort.
+  it.each([
+    ['radix sort', 3_000, 1],
+    ['comparison sort', 40, 71],
+  ])('orders matches like a comparison by rank (%s)', (_, count, step) => {
+    const matches = Uint32Array.from({ length: count }, (__, i) => i * step);
+    const input = matches.slice();
+    expect([...sortMatches(matches, keys)]).toEqual(reference(matches));
+    // The input array is left untouched.
+    expect(matches).toEqual(input);
+  });
+});
