@@ -72,7 +72,7 @@ export function SearchBox({ value, onSearch }: SearchBoxProps) {
   return (
     <form
       role="search"
-      className="relative w-full sm:max-w-sm"
+      className="relative w-full sm:w-80"
       onSubmit={(event) => {
         event.preventDefault();
         submit(draft);

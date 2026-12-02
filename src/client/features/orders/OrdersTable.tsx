@@ -24,7 +24,6 @@ import {
 } from './columnSettings/columnLayout';
 import { useGridNavigation } from './useGridNavigation';
 
-export const ROW_HEIGHT = 40;
 const HEADER_HEIGHT = 40;
 const OVERSCAN_ROWS = 8;
 const SKELETON_ROWS = 12;
@@ -55,6 +54,8 @@ export interface OrdersTableProps {
   columnLayout: ColumnLayout;
   /** `null` restores the column's default width. */
   onColumnWidthChange: (field: OrderField, width: number | null) => void;
+  /** Row height in pixels (from the density setting). */
+  rowHeight: number;
 }
 
 export function OrdersTable({
@@ -69,6 +70,7 @@ export function OrdersTable({
   describedBy,
   columnLayout,
   onColumnWidthChange,
+  rowHeight,
 }: OrdersTableProps) {
   // While dragging a resize handle the width lives here; it is saved on release.
   const [dragWidth, setDragWidth] = useState<{ field: OrderField; width: number } | null>(null);
@@ -179,7 +181,7 @@ export function OrdersTable({
   const virtualizer = useVirtualizer({
     count: isLoading ? 0 : tableRows.length,
     getScrollElement: () => gridRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     getItemKey: (index) => tableRows[index]?.id ?? index,
     overscan: OVERSCAN_ROWS,
     // Rows start below the sticky header, which also covers the top of the viewport.
@@ -199,12 +201,17 @@ export function OrdersTable({
     if (gridRef.current) gridRef.current.scrollTop = 0;
   }, [scrollResetKey]);
 
+  // A new density changes every row's size: drop the cached measurements.
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rowHeight]);
+
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
     const update = () => {
       setGridWidth(grid.clientWidth);
-      setPageStep(Math.max(1, Math.floor((grid.clientHeight - HEADER_HEIGHT) / ROW_HEIGHT) - 1));
+      setPageStep(Math.max(1, Math.floor((grid.clientHeight - HEADER_HEIGHT) / rowHeight) - 1));
     };
     update();
     if (typeof ResizeObserver === 'undefined') return;
@@ -213,10 +220,10 @@ export function OrdersTable({
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [rowHeight]);
 
   return (
-    <div className="border-border bg-surface relative overflow-hidden rounded-lg border">
+    <div className="border-border bg-surface relative flex flex-col overflow-hidden rounded-lg border lg:min-h-0 lg:flex-1">
       {isRefreshing && (
         <div className="absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden" aria-hidden="true">
           <div className="bg-accent h-full w-1/3 animate-[progress_1s_ease-in-out_infinite]" />
@@ -238,7 +245,12 @@ export function OrdersTable({
         aria-busy={isLoading || isRefreshing}
         onKeyDown={navigation.onKeyDown}
         onFocus={navigation.onFocus}
-        className="max-h-[calc(100dvh-17rem)] min-h-72 overflow-auto overscroll-contain text-sm"
+        className={cn(
+          // Small screens scroll the page, so the grid gets a fixed share of it; large
+          // screens give the grid whatever height the page leaves (see AppShell).
+          'h-[65dvh] min-h-80 overflow-auto overscroll-contain lg:h-auto lg:min-h-64 lg:flex-1',
+          rowHeight < 40 ? 'text-[0.8125rem]' : 'text-sm',
+        )}
       >
         <div
           role="rowgroup"
@@ -341,7 +353,7 @@ export function OrdersTable({
               <div
                 key={index}
                 className="border-border bg-surface grid items-center border-b"
-                style={{ gridTemplateColumns, height: ROW_HEIGHT }}
+                style={{ gridTemplateColumns, height: rowHeight }}
               >
                 {columns.map((column) => (
                   <div
@@ -374,7 +386,7 @@ export function OrdersTable({
                   style={{
                     gridTemplateColumns,
                     width: totalWidth,
-                    height: ROW_HEIGHT,
+                    height: rowHeight,
                     transform: `translateY(${item.start - HEADER_HEIGHT}px)`,
                   }}
                 >

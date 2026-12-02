@@ -11,55 +11,58 @@ import { describeFilter, filterKindOf, removeFilter, upsertFilter } from './filt
 export interface FilterBarProps {
   filters: readonly Filter[];
   onFiltersChange: (filters: Filter[]) => void;
+  /** Receives focus when a chip (or all of them) is removed. */
+  addFilterRef: RefObject<HTMLButtonElement | null>;
 }
 
-/** "Add filter" menu, one chip per active filter, and "Clear all". */
-export function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  // Removing a chip (or all of them) destroys the focused button; send focus
-  // somewhere predictable instead of letting it fall back to <body>.
-  const focusAddButton = () => {
-    addButtonRef.current?.focus();
-  };
-
+/** The "Add filter" button and popover. */
+export function AddFilterButton({ filters, onFiltersChange, addFilterRef }: FilterBarProps) {
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <AddFilter
-        triggerRef={addButtonRef}
-        filters={filters}
-        onApply={(filter) => {
-          onFiltersChange(upsertFilter(filters, filter));
-        }}
-      />
-      {filters.length > 0 && (
-        <>
-          <ul aria-label="Active filters" className="contents">
-            {filters.map((filter) => (
-              <FilterChip
-                key={filter.field}
-                filter={filter}
-                onApply={(next) => {
-                  onFiltersChange(upsertFilter(filters, next));
-                }}
-                onRemove={() => {
-                  onFiltersChange(removeFilter(filters, filter.field));
-                  focusAddButton();
-                }}
-              />
-            ))}
-          </ul>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onFiltersChange([]);
+    <AddFilter
+      triggerRef={addFilterRef}
+      filters={filters}
+      onApply={(filter) => {
+        onFiltersChange(upsertFilter(filters, filter));
+      }}
+    />
+  );
+}
+
+/** One chip per active filter, plus "Clear all". Renders nothing without filters. */
+export function FilterChips({ filters, onFiltersChange, addFilterRef }: FilterBarProps) {
+  if (filters.length === 0) return null;
+  // Removing a chip destroys the focused button; send focus somewhere
+  // predictable instead of letting it fall back to <body>.
+  const focusAddButton = () => {
+    addFilterRef.current?.focus();
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <ul aria-label="Active filters" className="contents">
+        {filters.map((filter) => (
+          <FilterChip
+            key={filter.field}
+            filter={filter}
+            onApply={(next) => {
+              onFiltersChange(upsertFilter(filters, next));
+            }}
+            onRemove={() => {
+              onFiltersChange(removeFilter(filters, filter.field));
               focusAddButton();
             }}
-          >
-            Clear all
-          </Button>
-        </>
-      )}
+          />
+        ))}
+      </ul>
+      <button
+        type="button"
+        onClick={() => {
+          onFiltersChange([]);
+          focusAddButton();
+        }}
+        className="text-accent hover:text-accent-strong rounded px-1 text-sm font-medium hover:underline"
+      >
+        Clear all
+      </button>
     </div>
   );
 }

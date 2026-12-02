@@ -1,10 +1,11 @@
 import type { OrderField } from '@shared/orders';
 import * as Popover from '@radix-ui/react-popover';
-import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
 import { Button } from '@client/components/ui/Button';
-import { ChevronDownIcon, ChevronUpIcon, ColumnsIcon, PinIcon } from '@client/components/ui/icons';
+import { ChevronDownIcon, ChevronUpIcon, PinIcon, SlidersIcon } from '@client/components/ui/icons';
 import { cn } from '@client/lib/cn';
 import { ORDER_COLUMNS } from '../columns';
+import { DENSITIES, DENSITY_LABELS, type Density } from './density';
 import {
   canHide,
   canMove,
@@ -17,20 +18,28 @@ import {
   visibleColumns,
   type ColumnLayout,
   type MoveDirection,
-} from './columnLayout';
-import type { LayoutUpdate } from './useColumnLayout';
+} from '../columnSettings/columnLayout';
+import type { LayoutUpdate } from '../columnSettings/useColumnLayout';
 
-export interface ColumnSettingsProps {
+export interface DisplaySettingsProps {
   layout: ColumnLayout;
   onLayoutChange: (update: LayoutUpdate) => void;
+  density: Density;
+  onDensityChange: (density: Density) => void;
 }
 
 type FocusTarget = { field: OrderField; direction: MoveDirection };
 
 const directionName = (direction: MoveDirection) => (direction === -1 ? 'up' : 'down');
 
-/** Popover to show, hide, pin and reorder columns, and to reset them. */
-export function ColumnSettings({ layout, onLayoutChange }: ColumnSettingsProps) {
+/** Popover for row density and columns: show, hide, pin, reorder and reset them. */
+export function DisplaySettings({
+  layout,
+  onLayoutChange,
+  density,
+  onDensityChange,
+}: DisplaySettingsProps) {
+  const densityName = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const [announcement, setAnnouncement] = useState('');
   // A moved row's DOM node is re-inserted, which drops focus. Put it back on the
@@ -54,11 +63,14 @@ export function ColumnSettings({ layout, onLayoutChange }: ColumnSettingsProps) 
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <Button size="md">
-          <ColumnsIcon />
-          Columns
+        <Button
+          size="md"
+          aria-label={shown < total ? `Display, ${shown} of ${total} columns shown` : undefined}
+        >
+          <SlidersIcon />
+          Display
           {shown < total && (
-            <span className="text-ink-subtle text-xs tabular-nums">
+            <span aria-hidden="true" className="text-ink-subtle text-xs tabular-nums">
               {shown}/{total}
             </span>
           )}
@@ -71,8 +83,33 @@ export function ColumnSettings({ layout, onLayoutChange }: ColumnSettingsProps) 
           collisionPadding={16}
           className="border-border bg-surface z-30 flex max-h-[var(--radix-popover-content-available-height)] w-[min(21rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto rounded-lg border p-4 shadow-lg"
         >
-          <div className="flex items-baseline justify-between gap-3">
-            <Popover.Title className="text-ink text-sm font-semibold">Columns</Popover.Title>
+          <Popover.Title className="text-ink text-sm font-semibold">Display</Popover.Title>
+
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="text-ink-muted mb-1.5 text-xs font-medium">Row density</legend>
+            <div className="bg-surface-muted grid grid-cols-3 gap-1 rounded-md p-1">
+              {DENSITIES.map((value) => (
+                <label key={value} className="relative">
+                  <input
+                    type="radio"
+                    name={densityName}
+                    value={value}
+                    checked={density === value}
+                    onChange={() => {
+                      onDensityChange(value);
+                    }}
+                    className="peer sr-only"
+                  />
+                  <span className="text-ink-muted peer-checked:bg-surface peer-checked:text-ink peer-focus-visible:outline-accent flex h-7 cursor-pointer items-center justify-center rounded text-xs font-medium peer-checked:shadow-sm peer-focus-visible:outline-2">
+                    {DENSITY_LABELS[value]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="border-border flex items-baseline justify-between gap-3 border-t pt-3">
+            <h3 className="text-ink-muted text-xs font-medium">Columns</h3>
             <span className="text-ink-subtle text-xs tabular-nums">
               {shown} of {total} shown
             </span>

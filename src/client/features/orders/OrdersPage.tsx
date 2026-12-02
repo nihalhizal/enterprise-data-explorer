@@ -1,13 +1,14 @@
 import type { Order } from '@shared/orders';
 import type { SortingState, Updater } from '@tanstack/react-table';
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@client/components/ui/Button';
 import { formatInteger } from '@client/lib/format';
 import type { Filter } from '@shared/query';
-import { ColumnSettings } from './columnSettings/ColumnSettings';
 import { setWidth } from './columnSettings/columnLayout';
 import { useColumnLayout } from './columnSettings/useColumnLayout';
-import { FilterBar } from './filters/FilterBar';
+import { DisplaySettings } from './display/DisplaySettings';
+import { ROW_HEIGHTS, useDensity } from './display/density';
+import { AddFilterButton, FilterChips } from './filters/FilterBar';
 import { SearchBox } from './filters/SearchBox';
 import { OrdersTable } from './OrdersTable';
 import { Pagination } from './Pagination';
@@ -25,6 +26,8 @@ export function OrdersPage() {
   const { query, ignored, setQuery } = useUrlOrderQuery();
   const gridHintId = useId();
   const [columnLayout, updateColumnLayout] = useColumnLayout();
+  const [density, updateDensity] = useDensity();
+  const addFilterRef = useRef<HTMLButtonElement>(null);
   const result = useOrders(query);
   const { data, error, isPending, isFetching, isPlaceholderData, refetch } = result;
 
@@ -72,7 +75,7 @@ export function OrdersPage() {
   const showEmpty = data !== undefined && !isPlaceholderData && data.totalRows === 0;
 
   return (
-    <section aria-labelledby="orders-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="orders-heading" className="flex flex-1 flex-col gap-4 lg:min-h-0">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
           <h1 id="orders-heading" className="text-ink text-xl font-semibold">
@@ -115,14 +118,30 @@ export function OrdersPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-        <SearchBox value={query.search} onSearch={onSearch} />
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <FilterBar filters={query.filters} onFiltersChange={onFiltersChange} />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBox value={query.search} onSearch={onSearch} />
+          <AddFilterButton
+            filters={query.filters}
+            onFiltersChange={onFiltersChange}
+            addFilterRef={addFilterRef}
+          />
+          <div className="ml-auto">
+            <DisplaySettings
+              layout={columnLayout}
+              onLayoutChange={updateColumnLayout}
+              density={density}
+              onDensityChange={(next) => {
+                updateDensity(() => next);
+              }}
+            />
           </div>
-          <ColumnSettings layout={columnLayout} onLayoutChange={updateColumnLayout} />
         </div>
+        <FilterChips
+          filters={query.filters}
+          onFiltersChange={onFiltersChange}
+          addFilterRef={addFilterRef}
+        />
       </div>
 
       {error && !data ? (
@@ -169,6 +188,7 @@ export function OrdersPage() {
             scrollResetKey={JSON.stringify(query)}
             describedBy={gridHintId}
             columnLayout={columnLayout}
+            rowHeight={ROW_HEIGHTS[density]}
             onColumnWidthChange={(field, width) => {
               updateColumnLayout((current) => setWidth(current, field, width));
             }}

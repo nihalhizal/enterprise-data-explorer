@@ -44,9 +44,9 @@ test('the filter editor and chips have no detectable accessibility violations', 
 test('the column settings panel has no detectable accessibility violations', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('grid', { name: 'Orders' })).toHaveAttribute('aria-busy', 'false');
-  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page.getByRole('button', { name: /^Display/ }).click();
   await page
-    .getByRole('dialog', { name: 'Columns' })
+    .getByRole('dialog', { name: 'Display' })
     .getByRole('button', { name: 'Pin Customer' })
     .click();
 

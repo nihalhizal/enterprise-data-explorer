@@ -36,16 +36,22 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   need no sorting at request time. The engine is tested against a naive reference
   implementation on hundreds of random queries.
 
-- **Column management** – show, hide, reorder and pin columns from a Columns panel; resize by
+- **Column management** – show, hide, reorder and pin columns from the Display panel; resize by
   dragging a header's edge (double-click resets it) or with `Alt` + `←` / `→`. The layout is
   saved in `localStorage` and synced across open tabs; a corrupt or outdated saved layout
   falls back to the default, and "Reset columns" restores it. Pinned columns stay at the
   left edge while scrolling sideways; on screens too narrow for them, pinning pauses so the
   rest of the table can still scroll into view.
 
-Column layout is deliberately not part of the URL: sort, search and filters describe _what_
-you are looking at and are worth sharing, while column widths and order are personal
-preferences.
+- **Row density** – compact (32 px), comfortable (40 px) or spacious (48 px) rows, chosen in the
+  Display panel and saved in `localStorage`.
+- **Responsive layout** – on large screens the page is exactly one viewport tall: the grid
+  takes the remaining height and pagination stays in view. On phones the page scrolls, the
+  grid scrolls sideways inside its own frame, and the toolbar and pagination wrap.
+
+Column layout and density are deliberately not part of the URL: sort, search and filters
+describe _what_ you are looking at and are worth sharing, while column widths, order and row
+density are personal preferences.
 
 ### Keyboard shortcuts
 

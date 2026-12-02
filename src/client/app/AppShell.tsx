@@ -6,7 +6,9 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    // On large screens the app is exactly one viewport tall and the grid takes the
+    // height that is left, so pagination stays in view. Smaller screens scroll.
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       <a
         href="#main-content"
         className="bg-ink sr-only rounded px-3 py-2 text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
@@ -24,8 +26,14 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">{children}</div>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex flex-1 flex-col focus:outline-none lg:min-h-0"
+      >
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-4 py-6 sm:px-6 lg:min-h-0">
+          {children}
+        </div>
       </main>
     </div>
   );

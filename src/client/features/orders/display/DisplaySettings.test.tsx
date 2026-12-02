@@ -2,8 +2,9 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installTestApi } from '../../../../test/testApi';
 import { renderApp, table, waitForRows } from '../../../../test/renderApp';
-import { DEFAULT_COLUMN_LAYOUT, serializeLayout, setPinned } from './columnLayout';
-import { COLUMN_LAYOUT_STORAGE_KEY } from './useColumnLayout';
+import { DEFAULT_COLUMN_LAYOUT, serializeLayout, setPinned } from '../columnSettings/columnLayout';
+import { COLUMN_LAYOUT_STORAGE_KEY } from '../columnSettings/useColumnLayout';
+import { DENSITY_STORAGE_KEY } from './density';
 
 const headerNames = () =>
   within(table())
@@ -15,8 +16,8 @@ const stored = () =>
   JSON.parse(localStorage.getItem(COLUMN_LAYOUT_STORAGE_KEY) ?? 'null') as unknown;
 
 async function openPanel(user: ReturnType<typeof renderApp>['user']) {
-  await user.click(screen.getByRole('button', { name: /^Columns/ }));
-  return screen.findByRole('dialog', { name: 'Columns' });
+  await user.click(screen.getByRole('button', { name: /^Display/ }));
+  return screen.findByRole('dialog', { name: 'Display' });
 }
 
 beforeEach(() => {
@@ -28,7 +29,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-describe('column settings', () => {
+describe('display settings: columns', () => {
   it('hides and shows columns, and saves the choice', async () => {
     const { user } = renderApp();
     await waitForRows();
@@ -142,5 +143,55 @@ describe('column settings', () => {
     // Plain arrows still move between cells.
     await user.keyboard('{ArrowRight}');
     expect(within(columnHeader('Status')).getByRole('button')).toHaveFocus();
+  });
+});
+
+describe('display settings: density', () => {
+  const rowHeight = () => within(table()).getAllByRole('row')[1]?.style.height;
+
+  it('changes the row height and remembers the choice', async () => {
+    const { user } = renderApp();
+    await waitForRows();
+    expect(rowHeight()).toBe('40px');
+
+    const panel = await openPanel(user);
+    expect(within(panel).getByRole('radio', { name: 'Comfortable' })).toBeChecked();
+    await user.click(within(panel).getByRole('radio', { name: 'Compact' }));
+    expect(rowHeight()).toBe('32px');
+    expect(localStorage.getItem(DENSITY_STORAGE_KEY)).toBe('compact');
+
+    // Arrow keys move between the options, as in any radio group.
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(within(panel).getByRole('radio', { name: 'Spacious' })).toBeChecked();
+    expect(rowHeight()).toBe('48px');
+
+    await user.click(within(panel).getByRole('radio', { name: 'Comfortable' }));
+    expect(localStorage.getItem(DENSITY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('restores a saved density', async () => {
+    localStorage.setItem(DENSITY_STORAGE_KEY, 'spacious');
+    renderApp();
+    await waitForRows();
+    expect(rowHeight()).toBe('48px');
+  });
+
+  it('falls back to the default density for an unknown stored value', async () => {
+    localStorage.setItem(DENSITY_STORAGE_KEY, 'huge');
+    renderApp();
+    await waitForRows();
+    expect(rowHeight()).toBe('40px');
+  });
+
+  it('shows how many columns are hidden on the Display button', async () => {
+    localStorage.setItem(
+      COLUMN_LAYOUT_STORAGE_KEY,
+      serializeLayout({ ...DEFAULT_COLUMN_LAYOUT, hidden: ['amount', 'quantity'] }),
+    );
+    renderApp();
+    await waitForRows();
+    expect(screen.getByRole('button', { name: /^Display/ })).toHaveAccessibleName(
+      'Display, 11 of 13 columns shown',
+    );
   });
 });

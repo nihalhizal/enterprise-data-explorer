@@ -197,7 +197,7 @@ describe('OrdersPage – virtualization and keyboard', () => {
     await user.tab(); // skip link
     await user.tab(); // search box
     await user.tab(); // "Add filter"
-    await user.tab(); // "Columns"
+    await user.tab(); // "Display"
     await user.tab();
     expect(document.activeElement).toBe(header('Order ID'));
 

@@ -168,8 +168,8 @@ test('column layout: pin, hide and resize, kept across reloads', async ({ page, 
   await page.goto('/');
   await waitForData(page);
 
-  await page.getByRole('button', { name: /^Columns/ }).click();
-  const panel = page.getByRole('dialog', { name: 'Columns' });
+  await page.getByRole('button', { name: /^Display/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Display' });
   await panel.getByRole('button', { name: 'Pin Customer' }).click();
   await panel.getByRole('checkbox', { name: 'Priority' }).uncheck();
   await page.keyboard.press('Escape');
@@ -204,7 +204,7 @@ test('column layout: pin, hide and resize, kept across reloads', async ({ page, 
   await expect(header('Priority')).toHaveCount(0);
   expect((await header('Customer').boundingBox())?.width).toBe(310);
 
-  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page.getByRole('button', { name: /^Display/ }).click();
   await page.getByRole('button', { name: 'Reset columns' }).click();
   await expect(table(page).getByRole('columnheader').first()).toHaveText(/^Order ID/);
 });
@@ -231,7 +231,40 @@ test('pinning is suspended when pinned columns would fill a small screen', async
   await waitForData(page);
   await expect(table(page).getByRole('columnheader').first()).not.toHaveCSS('position', 'sticky');
   // One pinned column fits, so it sticks.
-  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page.getByRole('button', { name: /^Display/ }).click();
   await page.getByRole('button', { name: 'Pin Customer' }).click();
   await expect(table(page).getByRole('columnheader').first()).toHaveCSS('position', 'sticky');
+});
+
+test('on a desktop screen the page fits the viewport with pagination in view', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'desktop layout only');
+  await page.goto('/?status=delayed,pending&region=Europe');
+  await waitForData(page);
+  const { scrollHeight, innerHeight } = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(scrollHeight).toBeLessThanOrEqual(innerHeight);
+  await expect(page.getByRole('navigation', { name: 'Pagination' })).toBeInViewport({ ratio: 1 });
+});
+
+test('row density changes row height and is remembered', async ({ page }) => {
+  await page.goto('/');
+  await waitForData(page);
+  const firstRowHeight = async () =>
+    (await table(page).getByRole('row').nth(1).boundingBox())?.height;
+  expect(await firstRowHeight()).toBe(40);
+
+  await page.getByRole('button', { name: /^Display/ }).click();
+  // Users click the visible segment; the radio itself is visually hidden.
+  await page.getByRole('dialog', { name: 'Display' }).getByText('Compact', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Compact' })).toBeChecked();
+  expect(await firstRowHeight()).toBe(32);
+
+  await page.reload();
+  await waitForData(page);
+  expect(await firstRowHeight()).toBe(32);
 });
