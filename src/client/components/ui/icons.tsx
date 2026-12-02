@@ -69,3 +69,19 @@ export const SearchOffIcon = (props: IconProps) => (
     <path d="m10.5 10.5 3.5 3.5M5.25 7h3.5" />
   </Icon>
 );
+export const SearchIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="7" cy="7" r="4.5" />
+    <path d="m10.5 10.5 3.5 3.5" />
+  </Icon>
+);
+export const XIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="m4 4 8 8M12 4l-8 8" />
+  </Icon>
+);
+export const FilterIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M2.5 3.5h11l-4.25 5v4l-2.5 1v-5L2.5 3.5Z" />
+  </Icon>
+);

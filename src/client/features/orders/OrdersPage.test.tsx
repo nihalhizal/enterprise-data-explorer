@@ -1,33 +1,9 @@
-import { QueryClient } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App } from '@client/app/App';
 import { installTestApi, type TestApi } from '../../../test/testApi';
+import { bodyRows, firstIds, renderApp, table, waitForRows } from '../../../test/renderApp';
 
-function renderApp(url = '/') {
-  window.history.replaceState(null, '', url);
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0, gcTime: Infinity } },
-  });
-  const user = userEvent.setup();
-  render(<App queryClient={queryClient} />);
-  return { user };
-}
-
-const table = () => screen.getByRole('grid', { name: 'Orders' });
-const bodyRows = () => within(table()).getAllByRole('row').slice(1);
-const firstIds = (count = 3) =>
-  bodyRows()
-    .slice(0, count)
-    .map((row) => within(row).getAllByRole('gridcell')[0]?.textContent);
 const header = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
-
-async function waitForRows() {
-  await waitFor(() => {
-    expect(bodyRows().length).toBeGreaterThan(0);
-  });
-}
 
 let api: TestApi;
 
@@ -219,6 +195,8 @@ describe('OrdersPage – virtualization and keyboard', () => {
     expect(tabStops()).toHaveLength(1);
 
     await user.tab(); // skip link
+    await user.tab(); // search box
+    await user.tab(); // "Add filter"
     await user.tab();
     expect(document.activeElement).toBe(header('Order ID'));
 

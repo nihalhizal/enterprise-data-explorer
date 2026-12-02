@@ -26,3 +26,17 @@ test('the API is served from the same origin as the app', async ({ request }) =>
   expect(body.rows).toHaveLength(3);
   expect(body.totalRows).toBe(100_000);
 });
+
+test('the filter editor and chips have no detectable accessibility violations', async ({
+  page,
+}) => {
+  await page.goto('/?status=delayed&amount=1000..');
+  await expect(page.getByRole('grid', { name: 'Orders' })).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Edit filter Status: Delayed' }).click();
+  await expect(page.getByRole('dialog', { name: 'Filter by Status' })).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});

@@ -124,3 +124,41 @@ test('Shift + Enter on a header adds a secondary sort', async ({ page }) => {
   await page.keyboard.press('Shift+Enter');
   await expect(page).toHaveURL(/\?sort=status\.asc,amount\.asc$/);
 });
+
+test('search and column filters narrow the results and live in the URL', async ({ page }) => {
+  await page.goto('/');
+  await waitForData(page);
+
+  await page.keyboard.press('/');
+  await page.keyboard.type('berg');
+  await expect(page).toHaveURL(/\?q=berg$/);
+  await waitForData(page);
+  const searched = await page.getByText(/^[\d,]+ of 100,000 orders$/).textContent();
+
+  await page.getByRole('button', { name: 'Add filter' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Status/ })
+    .click();
+  await page.getByRole('checkbox', { name: 'Delayed' }).check();
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page).toHaveURL(/\?q=berg&status=delayed$/);
+  await waitForData(page);
+  await expect(page.getByText(/^[\d,]+ of 100,000 orders$/)).not.toHaveText(searched ?? '');
+
+  const statuses = await table(page)
+    .getByRole('row')
+    .locator('[role=gridcell]:nth-child(3)')
+    .allTextContents();
+  expect(statuses.length).toBeGreaterThan(0);
+  expect(new Set(statuses)).toEqual(new Set(['Delayed']));
+
+  // The view survives a reload, including the search box text and the chip.
+  await page.reload();
+  await waitForData(page);
+  await expect(page.getByRole('searchbox', { name: 'Search orders' })).toHaveValue('berg');
+  await expect(page.getByRole('button', { name: 'Edit filter Status: Delayed' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page).toHaveURL(/\?q=berg$/);
+});

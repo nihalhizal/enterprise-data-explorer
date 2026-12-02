@@ -1,8 +1,11 @@
 import type { Order } from '@shared/orders';
 import type { SortingState, Updater } from '@tanstack/react-table';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@client/components/ui/Button';
 import { formatInteger } from '@client/lib/format';
+import type { Filter } from '@shared/query';
+import { FilterBar } from './filters/FilterBar';
+import { SearchBox } from './filters/SearchBox';
 import { OrdersTable } from './OrdersTable';
 import { Pagination } from './Pagination';
 import { fromSortingState, toSortingState } from './sorting';
@@ -45,6 +48,16 @@ export function OrdersPage() {
   const onSortingChange = (updater: Updater<SortingState>) => {
     const next = typeof updater === 'function' ? updater(sorting) : updater;
     setQuery((current) => ({ ...current, sort: fromSortingState(next), pageIndex: 0 }));
+  };
+
+  const onSearch = useCallback(
+    (search: string, options: { replace: boolean }) => {
+      setQuery((current) => ({ ...current, search, pageIndex: 0 }), options);
+    },
+    [setQuery],
+  );
+  const onFiltersChange = (filters: Filter[]) => {
+    setQuery((current) => ({ ...current, filters, pageIndex: 0 }));
   };
 
   const resetSearchAndFilters = () => {
@@ -98,6 +111,11 @@ export function OrdersPage() {
         </div>
       )}
 
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+        <SearchBox value={query.search} onSearch={onSearch} />
+        <FilterBar filters={query.filters} onFiltersChange={onFiltersChange} />
+      </div>
+
       {error && !data ? (
         <ErrorPanel
           error={error}
@@ -127,8 +145,8 @@ export function OrdersPage() {
             </div>
           )}
           <p id={gridHintId} className="text-ink-subtle hidden text-xs sm:block">
-            Click a column header to sort; Shift + click sorts by up to three columns. Use the arrow
-            keys to move between cells.
+            Press / to search. Click a column header to sort; Shift + click sorts by up to three
+            columns. Use the arrow keys to move between cells.
           </p>
           <OrdersTable
             rows={data?.rows ?? NO_ROWS}

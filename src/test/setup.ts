@@ -31,3 +31,12 @@ for (const [property, size] of hasDom
     },
   });
 }
+
+// Radix popovers measure their trigger with ResizeObserver, which jsdom lacks.
+if (hasDom && !('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

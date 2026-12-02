@@ -20,6 +20,10 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   arrow-key navigation, `aria-rowcount`/`aria-rowindex` for virtualized and paged rows, and
   `aria-sort` on the primary sort column. The focused row stays mounted while scrolled away,
   so keyboard focus is never lost.
+- **Search and filters** – a debounced global search box (`/` focuses it, `Esc` clears it)
+  and per-column filters added from a popover: text contains, multi-select lists, number
+  ranges and date ranges. Active filters show as chips that can be edited or removed. Input
+  is validated with inline, screen-reader-announced messages before it reaches the URL.
 - **Shareable URLs** – sort, page, page size, search and filters live in the address bar.
   Links reopen the same view, the back/forward buttons work, and a link with an invalid
   parameter still opens (the bad part is ignored and reported).
@@ -32,13 +36,14 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   need no sorting at request time. The engine is tested against a naive reference
   implementation on hundreds of random queries.
 
-Not built yet: the search box and filter UI, and column management. Filters already work
-through the URL.
+Not built yet: column management (show/hide, reorder, resize, pin).
 
-### Keyboard shortcuts in the grid
+### Keyboard shortcuts
 
 | Keys                          | Action                                       |
 | ----------------------------- | -------------------------------------------- |
+| `/`                           | Focus the search box                         |
+| `Esc` in the search box       | Clear the search                             |
 | `Tab`                         | Enter or leave the grid (one tab stop)       |
 | Arrow keys                    | Move one cell                                |
 | `Home` / `End`                | First / last cell in the row                 |
@@ -76,6 +81,7 @@ Response: `{ rows, pageIndex, pageSize, pageCount, totalRows, totalUnfiltered }`
 - React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS 4
 - TanStack Query 5 (server state), TanStack Table 9 (headless table model), TanStack
   Virtual 3 (row virtualization)
+- Radix UI Popover (accessible filter popovers)
 - Hono API on Node.js 24 (TypeScript runs natively via type stripping, no build step)
 - Zod schemas shared by client and server
 - Vitest + React Testing Library, Playwright + axe-core
