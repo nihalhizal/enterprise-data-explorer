@@ -20,6 +20,8 @@
   --color-accent: #0369a1;
   --color-accent-strong: #075985;
   --color-accent-soft: #e0f2fe;
+  /* accent-soft at 40% over surface, solid so pinned cells can cover what scrolls under them */
+  --color-row-hover: #f3fafe;
   --color-danger: #b91c1c;
   --color-danger-soft: #fee2e2;
   --color-success: #15803d;

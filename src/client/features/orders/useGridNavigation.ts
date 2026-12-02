@@ -18,6 +18,8 @@ export interface GridNavigationOptions {
    * created after this hook: it needs the active row to keep it rendered.
    */
   scrollRowIntoViewRef: RefObject<((rowIndex: number) => void) | null>;
+  /** Width of the pinned columns at the start edge, which cover scrolled cells. */
+  stickyStartWidth?: number;
 }
 
 const cellSelector = ({ row, col }: CellPosition) => `[data-row="${row}"][data-col="${col}"]`;
@@ -30,6 +32,7 @@ export function useGridNavigation({
   gridRef,
   bounds,
   scrollRowIntoViewRef,
+  stickyStartWidth = 0,
 }: GridNavigationOptions) {
   const [storedCell, setStoredCell] = useState<CellPosition>({ row: 0, col: 0 });
   // Derived, so a shrinking page never leaves focus on a row that no longer exists.
@@ -47,11 +50,11 @@ export function useGridNavigation({
       cellSelector({ row: activeRow, col: activeCol }),
     );
     if (!target) return;
-    scrollIntoViewHorizontally(grid, target);
+    scrollIntoViewHorizontally(grid, target, stickyStartWidth);
     // Vertical scrolling is handled above; the browser's own scrolling would
     // hide the row under the sticky header.
     target.focus({ preventScroll: true });
-  }, [activeRow, activeCol, gridRef, scrollRowIntoViewRef]);
+  }, [activeRow, activeCol, gridRef, scrollRowIntoViewRef, stickyStartWidth]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -88,11 +91,18 @@ export function useGridNavigation({
   return { activeCell, onKeyDown, onFocus, tabIndexFor };
 }
 
-function scrollIntoViewHorizontally(container: HTMLElement, target: HTMLElement) {
+function scrollIntoViewHorizontally(
+  container: HTMLElement,
+  target: HTMLElement,
+  stickyStartWidth: number,
+) {
   const containerRect = container.getBoundingClientRect();
   const targetRect = target.getBoundingClientRect();
-  if (targetRect.left < containerRect.left) {
-    container.scrollLeft -= containerRect.left - targetRect.left;
+  // Pinned cells never scroll; other cells must clear the pinned area to be seen.
+  if (target.style.position === 'sticky') return;
+  const visibleLeft = containerRect.left + stickyStartWidth;
+  if (targetRect.left < visibleLeft) {
+    container.scrollLeft -= visibleLeft - targetRect.left;
   } else if (targetRect.right > containerRect.right) {
     container.scrollLeft += targetRect.right - containerRect.right;
   }

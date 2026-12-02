@@ -85,3 +85,24 @@ export const FilterIcon = (props: IconProps) => (
     <path d="M2.5 3.5h11l-4.25 5v4l-2.5 1v-5L2.5 3.5Z" />
   </Icon>
 );
+export const ColumnsIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+    <path d="M6.25 2.5v11M9.75 2.5v11" />
+  </Icon>
+);
+export const PinIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 2.5h4M7 2.5v4l-2.5 2.5h7L9 6.5v-4M8 9v4.5" />
+  </Icon>
+);
+export const ChevronUpIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 10 8 5.5l4.5 4.5" />
+  </Icon>
+);
+export const ChevronDownIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 6 8 10.5 12.5 6" />
+  </Icon>
+);

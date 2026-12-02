@@ -4,6 +4,8 @@ import { afterEach } from 'vitest';
 
 afterEach(() => {
   cleanup();
+  // Column layouts persist in localStorage; every test starts from the default.
+  if (typeof localStorage !== 'undefined') localStorage.clear();
 });
 
 /**

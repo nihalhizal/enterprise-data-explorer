@@ -40,3 +40,18 @@ test('the filter editor and chips have no detectable accessibility violations', 
     .analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('the column settings panel has no detectable accessibility violations', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('grid', { name: 'Orders' })).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Columns' })
+    .getByRole('button', { name: 'Pin Customer' })
+    .click();
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});

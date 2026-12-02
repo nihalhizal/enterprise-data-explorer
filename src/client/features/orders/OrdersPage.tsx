@@ -4,6 +4,9 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Button } from '@client/components/ui/Button';
 import { formatInteger } from '@client/lib/format';
 import type { Filter } from '@shared/query';
+import { ColumnSettings } from './columnSettings/ColumnSettings';
+import { setWidth } from './columnSettings/columnLayout';
+import { useColumnLayout } from './columnSettings/useColumnLayout';
 import { FilterBar } from './filters/FilterBar';
 import { SearchBox } from './filters/SearchBox';
 import { OrdersTable } from './OrdersTable';
@@ -21,6 +24,7 @@ const NO_ROWS: Order[] = [];
 export function OrdersPage() {
   const { query, ignored, setQuery } = useUrlOrderQuery();
   const gridHintId = useId();
+  const [columnLayout, updateColumnLayout] = useColumnLayout();
   const result = useOrders(query);
   const { data, error, isPending, isFetching, isPlaceholderData, refetch } = result;
 
@@ -113,7 +117,12 @@ export function OrdersPage() {
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
         <SearchBox value={query.search} onSearch={onSearch} />
-        <FilterBar filters={query.filters} onFiltersChange={onFiltersChange} />
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterBar filters={query.filters} onFiltersChange={onFiltersChange} />
+          </div>
+          <ColumnSettings layout={columnLayout} onLayoutChange={updateColumnLayout} />
+        </div>
       </div>
 
       {error && !data ? (
@@ -146,7 +155,8 @@ export function OrdersPage() {
           )}
           <p id={gridHintId} className="text-ink-subtle hidden text-xs sm:block">
             Press / to search. Click a column header to sort; Shift + click sorts by up to three
-            columns. Use the arrow keys to move between cells.
+            columns. Use the arrow keys to move between cells, and Alt + ← / → on a header to resize
+            its column.
           </p>
           <OrdersTable
             rows={data?.rows ?? NO_ROWS}
@@ -158,6 +168,10 @@ export function OrdersPage() {
             isRefreshing={isPlaceholderData && isFetching}
             scrollResetKey={JSON.stringify(query)}
             describedBy={gridHintId}
+            columnLayout={columnLayout}
+            onColumnWidthChange={(field, width) => {
+              updateColumnLayout((current) => setWidth(current, field, width));
+            }}
           />
           {data && (
             <Pagination

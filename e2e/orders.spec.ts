@@ -162,3 +162,76 @@ test('search and column filters narrow the results and live in the URL', async (
   await page.getByRole('button', { name: 'Clear all' }).click();
   await expect(page).toHaveURL(/\?q=berg$/);
 });
+
+test('column layout: pin, hide and resize, kept across reloads', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'resizing by drag is checked on desktop');
+  await page.goto('/');
+  await waitForData(page);
+
+  await page.getByRole('button', { name: /^Columns/ }).click();
+  const panel = page.getByRole('dialog', { name: 'Columns' });
+  await panel.getByRole('button', { name: 'Pin Customer' }).click();
+  await panel.getByRole('checkbox', { name: 'Priority' }).uncheck();
+  await page.keyboard.press('Escape');
+
+  const header = (name: string) =>
+    table(page).getByRole('columnheader', { name: new RegExp(`^${name}`) });
+  await expect(table(page).getByRole('columnheader').first()).toHaveText('Customer');
+  await expect(header('Priority')).toHaveCount(0);
+
+  // Drag the Customer column's right edge 80px to the right.
+  const handle = header('Customer').locator('[data-resize-handle]');
+  const box = await handle.boundingBox();
+  if (!box) throw new Error('resize handle not visible');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(async () => (await header('Customer').boundingBox())?.width).toBe(310);
+
+  // The pinned column stays at the left edge while the grid scrolls sideways.
+  const before = await header('Customer').boundingBox();
+  await table(page).evaluate((el) => {
+    el.scrollLeft = 400;
+  });
+  await expect.poll(async () => (await header('Customer').boundingBox())?.x).toBe(before?.x);
+  await expect(header('Order ID')).not.toBeInViewport({ ratio: 1 });
+
+  await page.reload();
+  await waitForData(page);
+  await expect(table(page).getByRole('columnheader').first()).toHaveText('Customer');
+  await expect(header('Priority')).toHaveCount(0);
+  expect((await header('Customer').boundingBox())?.width).toBe(310);
+
+  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page.getByRole('button', { name: 'Reset columns' }).click();
+  await expect(table(page).getByRole('columnheader').first()).toHaveText(/^Order ID/);
+});
+
+test('pinning is suspended when pinned columns would fill a small screen', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'mobile layout only');
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'enterprise-data-explorer:orders:columns',
+      JSON.stringify({
+        version: 1,
+        order: ['id', 'customer'],
+        hidden: [],
+        pinned: ['id', 'customer'],
+        widths: {},
+      }),
+    );
+  });
+  await page.reload();
+  await waitForData(page);
+  await expect(table(page).getByRole('columnheader').first()).not.toHaveCSS('position', 'sticky');
+  // One pinned column fits, so it sticks.
+  await page.getByRole('button', { name: /^Columns/ }).click();
+  await page.getByRole('button', { name: 'Pin Customer' }).click();
+  await expect(table(page).getByRole('columnheader').first()).toHaveCSS('position', 'sticky');
+});

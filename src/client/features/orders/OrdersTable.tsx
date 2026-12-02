@@ -1,17 +1,35 @@
-import type { Order } from '@shared/orders';
+import type { Order, OrderField } from '@shared/orders';
 import { MAX_SORT_KEYS } from '@shared/query';
 import { useTable, type SortingState, type Updater } from '@tanstack/react-table';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 import { ArrowDownIcon, ArrowUpIcon, SortableIcon } from '@client/components/ui/icons';
 import { cn } from '@client/lib/cn';
 import { ORDER_COLUMNS, orderColumns, orderTableFeatures } from './columns';
+import { ColumnResizeHandle } from './columnSettings/ColumnResizeHandle';
+import {
+  clampWidth,
+  COLUMN_WIDTH_STEP,
+  isPinned,
+  type ColumnLayout,
+} from './columnSettings/columnLayout';
 import { useGridNavigation } from './useGridNavigation';
 
 export const ROW_HEIGHT = 40;
 const HEADER_HEIGHT = 40;
 const OVERSCAN_ROWS = 8;
 const SKELETON_ROWS = 12;
+/** Pinning is suspended when pinned columns would cover more than this share of the grid. */
+const MAX_PINNED_SHARE = 0.6;
 
 const hasShiftKey = (event: unknown): boolean =>
   typeof event === 'object' && event !== null && 'shiftKey' in event && event.shiftKey === true;
@@ -34,6 +52,9 @@ export interface OrdersTableProps {
   scrollResetKey: string;
   /** Id of an element that explains how to use the grid. */
   describedBy?: string;
+  columnLayout: ColumnLayout;
+  /** `null` restores the column's default width. */
+  onColumnWidthChange: (field: OrderField, width: number | null) => void;
 }
 
 export function OrdersTable({
@@ -46,13 +67,34 @@ export function OrdersTable({
   isRefreshing,
   scrollResetKey,
   describedBy,
+  columnLayout,
+  onColumnWidthChange,
 }: OrdersTableProps) {
+  // While dragging a resize handle the width lives here; it is saved on release.
+  const [dragWidth, setDragWidth] = useState<{ field: OrderField; width: number } | null>(null);
+  const columnVisibility = useMemo(
+    () => Object.fromEntries(columnLayout.hidden.map((field) => [field, false])),
+    [columnLayout.hidden],
+  );
+  const columnSizing = useMemo(
+    () =>
+      dragWidth
+        ? { ...columnLayout.widths, [dragWidth.field]: dragWidth.width }
+        : columnLayout.widths,
+    [columnLayout.widths, dragWidth],
+  );
+
   const table = useTable({
     features: orderTableFeatures,
     columns: orderColumns,
     data: rows,
     getRowId: (row) => row.id,
-    state: { sorting },
+    state: {
+      sorting,
+      columnOrder: columnLayout.order,
+      columnVisibility,
+      columnSizing,
+    },
     onSortingChange,
     manualSorting: true,
     enableMultiSort: true,
@@ -70,12 +112,51 @@ export function OrdersTable({
   const gridTemplateColumns = columns.map((column) => `${column.getSize()}px`).join(' ');
   const totalWidth = columns.reduce((sum, column) => sum + column.getSize(), 0);
 
+  // Pinned columns are always first, so their sticky offsets are running sums.
+  const [gridWidth, setGridWidth] = useState(0);
+  const pinnedOffsets = new Map<string, number>();
+  let pinnedWidth = 0;
+  for (const column of columns) {
+    if (!isPinned(columnLayout, column.id as OrderField)) break;
+    pinnedOffsets.set(column.id, pinnedWidth);
+    pinnedWidth += column.getSize();
+  }
+  // On a narrow screen, pinned columns could leave no room to scroll the rest.
+  const stickyEnabled = pinnedWidth > 0 && pinnedWidth <= gridWidth * MAX_PINNED_SHARE;
+  const lastPinnedId = stickyEnabled ? columns[pinnedOffsets.size - 1]?.id : undefined;
+  const stickyStyle = (columnId: string): CSSProperties | undefined => {
+    const left = stickyEnabled ? pinnedOffsets.get(columnId) : undefined;
+    return left === undefined ? undefined : { position: 'sticky', left };
+  };
+  const stickyClass = (columnId: string) =>
+    stickyEnabled &&
+    pinnedOffsets.has(columnId) &&
+    cn(
+      'z-[1] bg-inherit',
+      columnId === lastPinnedId && 'shadow-[inset_-1px_0_0_var(--color-border-strong)]',
+    );
+
+  const [resizeAnnouncement, setResizeAnnouncement] = useState('');
+  const resizeFromKeyboard = (event: KeyboardEvent, field: OrderField, size: number) => {
+    if (!event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const width = clampWidth(size + (event.key === 'ArrowRight' ? 1 : -1) * COLUMN_WIDTH_STEP);
+    onColumnWidthChange(field, width);
+    setResizeAnnouncement(`${ORDER_COLUMNS[field].label} column width ${width} pixels`);
+  };
+
   // Rows that fit on screen, used for Page Up / Page Down.
   const [pageStep, setPageStep] = useState(10);
   const bounds = { rowCount: isLoading ? 0 : tableRows.length, colCount: columns.length, pageStep };
 
   const scrollRowIntoViewRef = useRef<((rowIndex: number) => void) | null>(null);
-  const navigation = useGridNavigation({ gridRef, bounds, scrollRowIntoViewRef });
+  const navigation = useGridNavigation({
+    gridRef,
+    bounds,
+    scrollRowIntoViewRef,
+    stickyStartWidth: stickyEnabled ? pinnedWidth : 0,
+  });
   const activeDataRow = navigation.activeCell.row - 1;
 
   // A new extractor whenever the active row changes: the virtualizer caches its
@@ -122,6 +203,7 @@ export function OrdersTable({
     const grid = gridRef.current;
     if (!grid) return;
     const update = () => {
+      setGridWidth(grid.clientWidth);
       setPageStep(Math.max(1, Math.floor((grid.clientHeight - HEADER_HEIGHT) / ROW_HEIGHT) - 1));
     };
     update();
@@ -140,6 +222,9 @@ export function OrdersTable({
           <div className="bg-accent h-full w-1/3 animate-[progress_1s_ease-in-out_infinite]" />
         </div>
       )}
+      <div aria-live="polite" className="sr-only">
+        {resizeAnnouncement}
+      </div>
       {/* ARIA grid pattern: focus moves between cells (roving tabindex), not onto the grid. */}
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus */}
       <div
@@ -170,7 +255,9 @@ export function OrdersTable({
             >
               {group.headers.map((header, colIndex) => {
                 const column = header.column;
-                const config = ORDER_COLUMNS[column.id as ColumnId];
+                const field = column.id as ColumnId;
+                const config = ORDER_COLUMNS[field];
+                const size = column.getSize();
                 const direction = column.getIsSorted();
                 const sortIndex = column.getSortIndex();
                 const isMultiSorted = sorting.length > 1 && sortIndex >= 0;
@@ -187,7 +274,8 @@ export function OrdersTable({
                           : 'descending'
                         : undefined
                     }
-                    className="min-w-0"
+                    className={cn('relative min-w-0', stickyClass(column.id))}
+                    style={stickyStyle(column.id)}
                   >
                     <button
                       type="button"
@@ -195,6 +283,9 @@ export function OrdersTable({
                       data-col={colIndex}
                       tabIndex={navigation.tabIndexFor(0, colIndex)}
                       onClick={column.getToggleSortingHandler()}
+                      onKeyDown={(event) => {
+                        resizeFromKeyboard(event, field, size);
+                      }}
                       className={cn(
                         'text-ink-muted hover:text-ink flex h-full w-full items-center gap-1.5 px-3 text-xs font-semibold tracking-wide uppercase focus-visible:-outline-offset-2',
                         config.align === 'end' && 'flex-row-reverse text-right',
@@ -224,6 +315,19 @@ export function OrdersTable({
                         </span>
                       )}
                     </button>
+                    <ColumnResizeHandle
+                      width={size}
+                      onResize={(width) => {
+                        setDragWidth({ field, width });
+                      }}
+                      onResizeEnd={(width) => {
+                        setDragWidth(null);
+                        onColumnWidthChange(field, width);
+                      }}
+                      onReset={() => {
+                        onColumnWidthChange(field, null);
+                      }}
+                    />
                   </div>
                 );
               })}
@@ -236,11 +340,15 @@ export function OrdersTable({
             {Array.from({ length: SKELETON_ROWS }, (_, index) => (
               <div
                 key={index}
-                className="border-border grid items-center border-b"
+                className="border-border bg-surface grid items-center border-b"
                 style={{ gridTemplateColumns, height: ROW_HEIGHT }}
               >
                 {columns.map((column) => (
-                  <div key={column.id} className="px-3">
+                  <div
+                    key={column.id}
+                    className={cn('flex h-full items-center px-3', stickyClass(column.id))}
+                    style={stickyStyle(column.id)}
+                  >
                     <div className="bg-surface-muted h-3 animate-pulse rounded" />
                   </div>
                 ))}
@@ -262,7 +370,7 @@ export function OrdersTable({
                   key={row.id}
                   role="row"
                   aria-rowindex={firstRowOffset + item.index + 2}
-                  className="border-border hover:bg-accent-soft/40 absolute top-0 left-0 grid items-center border-b"
+                  className="border-border bg-surface hover:bg-row-hover absolute top-0 left-0 grid items-center border-b"
                   style={{
                     gridTemplateColumns,
                     width: totalWidth,
@@ -283,7 +391,9 @@ export function OrdersTable({
                         className={cn(
                           'text-ink flex h-full min-w-0 items-center px-3 focus-visible:-outline-offset-2',
                           config.align === 'end' && 'justify-end tabular-nums',
+                          stickyClass(cell.column.id),
                         )}
+                        style={stickyStyle(cell.column.id)}
                       >
                         <span className="truncate">
                           <table.FlexRender cell={cell} />

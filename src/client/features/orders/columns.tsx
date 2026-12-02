@@ -1,5 +1,6 @@
 import type { Order, OrderField, OrderPriority } from '@shared/orders';
 import {
+  columnOrderingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
@@ -12,6 +13,7 @@ import { formatCurrency, formatDate, formatEnumLabel, formatInteger } from '@cli
 
 export const orderTableFeatures = tableFeatures({
   rowSortingFeature,
+  columnOrderingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
 });

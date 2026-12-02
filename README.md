@@ -36,7 +36,16 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
   need no sorting at request time. The engine is tested against a naive reference
   implementation on hundreds of random queries.
 
-Not built yet: column management (show/hide, reorder, resize, pin).
+- **Column management** – show, hide, reorder and pin columns from a Columns panel; resize by
+  dragging a header's edge (double-click resets it) or with `Alt` + `←` / `→`. The layout is
+  saved in `localStorage` and synced across open tabs; a corrupt or outdated saved layout
+  falls back to the default, and "Reset columns" restores it. Pinned columns stay at the
+  left edge while scrolling sideways; on screens too narrow for them, pinning pauses so the
+  rest of the table can still scroll into view.
+
+Column layout is deliberately not part of the URL: sort, search and filters describe _what_
+you are looking at and are worth sharing, while column widths and order are personal
+preferences.
 
 ### Keyboard shortcuts
 
@@ -50,6 +59,7 @@ Not built yet: column management (show/hide, reorder, resize, pin).
 | `Ctrl`/`Cmd` + `Home` / `End` | First / last cell in the grid                |
 | `Page Up` / `Page Down`       | Move about one screen of rows                |
 | `Enter` / `Space` on a header | Sort; with `Shift`, add a secondary sort key |
+| `Alt` + `←` / `→` on a header | Make the column narrower / wider             |
 
 ## API
 
