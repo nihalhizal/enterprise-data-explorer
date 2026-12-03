@@ -13,6 +13,7 @@ import { Hono } from 'hono';
 import { compress } from 'hono/compress';
 import { createApp } from './app.ts';
 import { loadDataset, readDatasetConfig } from './dataset.ts';
+import { IMMUTABLE_ASSET_CACHE, SECURITY_HEADERS } from './securityHeaders.ts';
 
 const { values: args } = parseArgs({
   options: {
@@ -34,6 +35,10 @@ console.log(
 
 const server = new Hono();
 server.use(compress());
+server.use(async (c, next) => {
+  await next();
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) c.res.headers.set(name, value);
+});
 server.route('/', createApp({ store }));
 
 if (args.static !== undefined) {
@@ -43,6 +48,10 @@ if (args.static !== undefined) {
     throw new Error(`No index.html in "${root}". Run "npm run build" first.`);
   }
   const html = readFileSync(indexHtml, 'utf8');
+  server.use('/assets/*', async (c, next) => {
+    await next();
+    if (c.res.ok) c.res.headers.set('Cache-Control', IMMUTABLE_ASSET_CACHE);
+  });
   server.use('/*', serveStatic({ root: args.static }));
   // SPA fallback: any other GET renders the app, which handles its own routes.
   server.get('*', (c) => c.html(html));

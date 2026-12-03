@@ -16,6 +16,10 @@ export default defineConfig(({ mode }) => {
         '@shared': fromRoot('./src/shared'),
       },
     },
+    build: {
+      // License notices of the bundled dependencies, served next to the app.
+      license: { fileName: 'third-party-licenses.md' },
+    },
     server: {
       port: 5173,
       strictPort: true,

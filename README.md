@@ -3,10 +3,15 @@
 A server-driven, virtualized data grid for exploring large datasets: server-side filtering,
 sorting and pagination, column management, and measured performance.
 
-> **Status:** in active development. This README describes only what is already in the
-> repository and is updated at every milestone.
-
 All data and brand names (e.g. _Kestrel Freight_) are fictional and generated synthetically.
+
+![Orders table filtered by priority and region, sorted by amount](./docs/screenshots/orders-desktop.png)
+
+| Filter editor                                                        | Display panel                                                                               | Phone                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| ![Amount range filter popover](./docs/screenshots/filter-editor.png) | ![Display panel with row density and column settings](./docs/screenshots/display-panel.png) | ![The orders table on a phone](./docs/screenshots/orders-mobile.png) |
+
+**Read more:** [Architecture](./docs/architecture.md) · [Benchmarks](./docs/benchmarks.md)
 
 ## What works today
 
@@ -45,6 +50,9 @@ All data and brand names (e.g. _Kestrel Freight_) are fictional and generated sy
 
 - **Row density** – compact (32 px), comfortable (40 px) or spacious (48 px) rows, chosen in the
   Display panel and saved in `localStorage`.
+- **Resilient states** – a server error shows a retry panel (temporary failures are retried
+  twice first), an empty result explains why and offers to clear the view, and the page
+  works under a strict Content Security Policy.
 - **Responsive layout** – on large screens the page is exactly one viewport tall: the grid
   takes the remaining height and pagination stays in view. On phones the page scrolls, the
   grid scrolls sideways inside its own frame, and the toolbar and pagination wrap.
@@ -125,8 +133,12 @@ src/
   client/   React application
 e2e/        Playwright end-to-end and accessibility tests
 bench/      Server, browser and bundle benchmarks
-docs/       Benchmark results
+scripts/    Vercel build output, README screenshots
+docs/       Architecture, benchmark results, screenshots
 ```
+
+The design, state placement and trade-offs are explained in
+[docs/architecture.md](./docs/architecture.md).
 
 ## Getting started
 
@@ -147,6 +159,7 @@ Optional settings live in `.env` (see [`.env.example`](./.env.example)): `DATASE
 | ---------------------- | ------------------------------------------------------------- |
 | `npm run dev`          | Start the API (with watch) and the Vite dev server together   |
 | `npm run build`        | Typecheck and build the frontend into `dist/`                 |
+| `npm run build:vercel` | Build, then write the Vercel deployment to `.vercel/output`   |
 | `npm start`            | Serve the built frontend and the API on http://localhost:4173 |
 | `npm run typecheck`    | TypeScript project references build (no emit)                 |
 | `npm run lint`         | ESLint                                                        |
@@ -157,8 +170,56 @@ Optional settings live in `.env` (see [`.env.example`](./.env.example)): `DATASE
 | `npm run bench:server` | Query engine and API benchmark at 100k and 1M rows            |
 | `npm run bench:client` | Browser benchmark of the production build (run `build` first) |
 | `npm run bench:bundle` | Bundle size, total and per package                            |
+| `npm run screenshots`  | Recreate the README screenshots (run `build` first)           |
 
 Before the first e2e run, install the browser once: `npx playwright install chromium`.
+
+## Deploying to Vercel
+
+The repository deploys to Vercel as is: `vercel.json` runs `npm run build:vercel`, which
+writes the static frontend, the API as a single bundled Node.js function and the routing
+config in Vercel's Build Output API format. Import the repository in Vercel (no framework
+preset, no environment variables needed) or run `vercel deploy`.
+
+`DATASET_ROWS` and `DATASET_SEED` can be set as environment variables. Each function instance
+generates the dataset when it starts (about 0.4 s for 100,000 rows), so the first request
+after a cold start is slower.
+
+To check the deployment bundle locally, run `npm run build:vercel` and start
+`.vercel/output/functions/api.func/index.mjs` with any Node HTTP server; its default export
+is a standard request listener.
+
+## Limitations
+
+- The dataset is generated in memory on every server start and is read-only. There is no
+  database, no persistence and no authentication; this is a demo of the frontend and query
+  design, not a product.
+- Text search scans every row (31 ms at 1M rows, 3 ms at the default 100k); it has no index.
+- Large datasets need memory: about 410 MB of heap at 1M rows.
+- Performance was measured on one machine (Apple M2) in headless Chromium; Firefox, Safari
+  and real mobile devices were not measured. See [Benchmarks](./docs/benchmarks.md).
+- The UI is English only, with US number and date formatting.
+
+## Security and licensing
+
+- **Input:** every query parameter is validated against a shared schema with hard limits
+  (page size ≤ 1,000, ≤ 3 sort keys, ≤ 20 filters, text ≤ 100 characters, enum values from a
+  fixed list). Invalid requests get a `400` with per-parameter messages; unexpected errors
+  get a generic `500` without internal details.
+- **Headers:** pages and API responses send a strict Content Security Policy (own origin
+  only, no inline scripts or styles), `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`. An end-to-end
+  test checks that the app runs without CSP violations.
+- **No secrets or personal data:** the app has no credentials, cookies or user accounts, and
+  all records are generated. Customer and sales-rep names come from Faker's random name
+  lists; any resemblance to real companies or people is coincidental. _Kestrel Freight_ is a
+  made-up name.
+- **Not included:** authentication and rate limiting, since the API is public and read-only.
+  A real deployment would add both (for example with the Vercel Firewall).
+- **Dependencies:** `npm audit` reports no known vulnerabilities (December 2026). Every
+  dependency in the shipped bundle and the API function is MIT or 0BSD licensed; the build
+  writes their notices to `third-party-licenses.md` next to the app. MPL-2.0 packages
+  (axe-core, Lightning CSS) are build and test tools only and are not distributed.
 
 ## License
 
