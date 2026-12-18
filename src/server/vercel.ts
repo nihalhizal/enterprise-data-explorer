@@ -3,8 +3,9 @@
  * request listener. `npm run build:vercel` bundles this file into
  * `.vercel/output/functions/api.func`.
  *
- * The dataset is generated once per function instance (on cold start, about
- * 0.35 s for the default 100,000 rows) and reused by every request it serves.
+ * The dataset is generated once per function instance, on cold start, and reused
+ * by every request it serves. For the default 100,000 rows an instance is ready
+ * about 1.6 s after it starts on Vercel (from the log line below).
  */
 import { getRequestListener } from '@hono/node-server';
 import { createApp } from './app.ts';

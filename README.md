@@ -1,5 +1,7 @@
 # Enterprise Data Explorer
 
+Live demo: https://enterprise-data-explorer-dusky.vercel.app
+
 A server-driven, virtualized data grid for exploring large datasets: server-side filtering,
 sorting and pagination, column management, and measured performance.
 
@@ -182,8 +184,8 @@ config in Vercel's Build Output API format. Import the repository in Vercel (no 
 preset, no environment variables needed) or run `vercel deploy`.
 
 `DATASET_ROWS` and `DATASET_SEED` can be set as environment variables. Each function instance
-generates the dataset when it starts (about 0.4 s for 100,000 rows), so the first request
-after a cold start is slower.
+generates the dataset when it starts, so the first request after a cold start is slower
+(measured in production below, under [Limitations](#limitations)).
 
 To check the deployment bundle locally, run `npm run build:vercel` and start
 `.vercel/output/functions/api.func/index.mjs` with any Node HTTP server; its default export
@@ -195,7 +197,15 @@ is a standard request listener.
   database, no persistence and no authentication; this is a demo of the frontend and query
   design, not a product.
 - Text search scans every row (31 ms at 1M rows, 3 ms at the default 100k); it has no index.
-- Large datasets need memory: about 410 MB of heap at 1M rows.
+- The live demo serves the default 100,000 synthetic orders (`DATASET_ROWS` is not set).
+  Larger datasets need memory: about 410 MB of heap at 1M rows, and on the benchmark machine
+  about ten times longer to generate and index than 100,000 rows.
+- Cold starts: each new function instance builds the dataset before it answers. In
+  production (Vercel Functions, Washington region `iad1`), the function logs of two cold
+  starts on 18 December 2026 show an instance ready about 1.6 s after it started: 0.35 s to
+  generate the rows and 1.0 s to build the indexes. Requests to a warm instance, made from
+  Europe and not served from the CDN cache, took 0.36–0.53 s end to end, most of it network
+  between Europe and Washington.
 - Performance was measured on one machine (Apple M2) in headless Chromium; Firefox, Safari
   and real mobile devices were not measured. See [Benchmarks](./docs/benchmarks.md).
 - The UI is English only, with US number and date formatting.
@@ -220,6 +230,11 @@ is a standard request listener.
   dependency in the shipped bundle and the API function is MIT or 0BSD licensed; the build
   writes their notices to `third-party-licenses.md` next to the app. MPL-2.0 packages
   (axe-core, Lightning CSS) are build and test tools only and are not distributed.
+
+## How this was built
+
+Built with AI-assisted development (Claude Code). I defined the scope and architecture,
+reviewed every change, and can walk through each design decision.
 
 ## License
 
