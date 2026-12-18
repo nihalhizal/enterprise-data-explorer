@@ -142,7 +142,7 @@ The design, state placement and trade-offs are explained in
 
 ## Getting started
 
-Requires Node.js 22.12+ (the repository pins **24.14.0** in `.nvmrc`).
+Requires Node.js 24 (the repository pins **24.14.0** in `.nvmrc`).
 
 ```bash
 nvm use

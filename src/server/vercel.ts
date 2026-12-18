@@ -11,8 +11,15 @@ import { createApp } from './app.ts';
 import { loadDataset, readDatasetConfig } from './dataset.ts';
 import { SECURITY_HEADERS } from './securityHeaders.ts';
 
-const { store } = loadDataset(readDatasetConfig());
+const { store, config, timings } = loadDataset(readDatasetConfig());
 const app = createApp({ store });
+
+// One line per cold start in the function logs, so startup cost can be read
+// from real deployments rather than estimated.
+console.log(
+  `[api] cold start: ${config.rows} rows · generated in ${timings.generateMs.toFixed(0)} ms · ` +
+    `indexed in ${timings.indexMs.toFixed(0)} ms · ready ${performance.now().toFixed(0)} ms after process start`,
+);
 
 export default getRequestListener(async (request) => {
   const response = await app.fetch(request);
