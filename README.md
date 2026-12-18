@@ -200,12 +200,14 @@ is a standard request listener.
 - The live demo serves the default 100,000 synthetic orders (`DATASET_ROWS` is not set).
   Larger datasets need memory: about 410 MB of heap at 1M rows, and on the benchmark machine
   about ten times longer to generate and index than 100,000 rows.
-- Cold starts: each new function instance builds the dataset before it answers. In
-  production (Vercel Functions, Washington region `iad1`), the function logs of two cold
-  starts on 18 December 2026 show an instance ready about 1.6 s after it started: 0.35 s to
-  generate the rows and 1.0 s to build the indexes. Requests to a warm instance, made from
-  Europe and not served from the CDN cache, took 0.36–0.53 s end to end, most of it network
-  between Europe and Washington.
+- Cold starts: each new function instance builds the dataset before it answers. Measured
+  in production on 18 December 2026 (Vercel Functions, Washington region `iad1`):
+  - Function logs of seven cold starts show an instance ready 1.36–1.64 s after it started,
+    about 0.35 s generating the rows and 1.0 s building the indexes.
+  - Two requests from Europe that started a new instance took 2.2 s from the end of the
+    TLS handshake to the first byte of the response. Requests to a warm instance, not served
+    from the CDN cache, took 0.36–0.53 s on a reused connection, most of it network between
+    Europe and Washington.
 - Performance was measured on one machine (Apple M2) in headless Chromium; Firefox, Safari
   and real mobile devices were not measured. See [Benchmarks](./docs/benchmarks.md).
 - The UI is English only, with US number and date formatting.

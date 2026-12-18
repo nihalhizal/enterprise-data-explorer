@@ -5,7 +5,7 @@
  *
  * The dataset is generated once per function instance, on cold start, and reused
  * by every request it serves. For the default 100,000 rows an instance is ready
- * about 1.6 s after it starts on Vercel (from the log line below).
+ * 1.4–1.6 s after it starts on Vercel (from the log line below).
  */
 import { getRequestListener } from '@hono/node-server';
 import { createApp } from './app.ts';
